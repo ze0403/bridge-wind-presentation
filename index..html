@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>橋梁風工程期末報告：考量螺旋槳渦動顫振效應之電動飛機機翼初步氣彈最佳化</title>
+  <style>
+    /* =========================================================================
+       1. Pure Light Academic Design Tokens (LaTeX Beamer / TU Delft Aesthetic)
+       ========================================================================= */
+    :root {
+      --bg-app: #E8ECF1;
+      --bg-fs: #1F2937;
+      --paper: #FFFFFF;
+      --tint: #F8FAFC;
+      --navy: #1B365D;
+      --steel: #2B6CB0;
+      --ink: #0F172A;
+      --body: #334155;
+      --muted: #475569;
+      --line: #E2E8F0;
+      --line-dark: #CBD5E1;
+      --crimson: #B42318;
+      --crimson-bg: #FEF2F2;
+      --green: #166534;
+      --green-bg: #F0FDF4;
+      --blue-bg: #EFF6FF;
+      --teal: #0F766E;
+      --teal-bg: #F0FDFA;
+      --font-sans: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-math: "Cambria Math", "STIX Two Math", "Times New Roman", Georgia, serif;
+      --font-mono: "Consolas", "SFMono-Regular", "Menlo", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.fs-mode {
+      background: var(--bg-fs);
+    }
+
+    /* =========================================================================
+       2. Top Toolbar (Normal Mode) & Floating Bottom Bar (Fullscreen Mode)
+       ========================================================================= */
+    .top-bar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 44px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--line-dark);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      z-index: 60;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    body.fs-mode .top-bar {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .bar-left, .bar-center, .bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .course-tag {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 360px;
+    }
+
+    .btn {
+      height: 28px;
+      padding: 0 10px;
+      border: 1px solid var(--line-dark);
+      border-radius: 3px;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--navy); color: var(--navy); background: var(--tint); }
+    .btn.active { background: var(--navy); color: #FFFFFF; border-color: var(--navy); }
+
+    .counter {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      min-width: 58px;
+      text-align: center;
+    }
+
+    .timer-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--line-dark);
+      border-radius: 3px;
+      background: var(--tint);
+    }
+    .timer-box.warn { border-color: var(--crimson); background: var(--crimson-bg); }
+    .timer-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 44px;
+      text-align: center;
+    }
+    .timer-box.warn .timer-val { color: var(--crimson); }
+    .t-btn {
+      border: none;
+      background: transparent;
+      color: var(--body);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 2px;
+    }
+    .t-btn:hover { background: var(--line); color: var(--navy); }
+
+    /* Floating Bottom Control Bar in Fullscreen Mode */
+    .floating-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translate(-50%, 90px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #F8FAFC;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 5px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 65;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+    body.fs-mode.show-float .floating-bar {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .floating-bar .btn {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #F8FAFC;
+    }
+    .floating-bar .btn:hover { background: rgba(255, 255, 255, 0.22); border-color: #FFFFFF; color: #FFFFFF; }
+    .floating-bar .counter { color: #F8FAFC; }
+    .float-timer {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #E2E8F0;
+      padding: 0 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .float-timer.warn { color: #FCA5A5; }
+
+    /* =========================================================================
+       3. Fixed 1280x720 Proportionally Scaled Stage
+       ========================================================================= */
+    .stage-viewport {
+      position: fixed;
+      inset: 44px 0 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    body.fs-mode .stage-viewport {
+      inset: 0;
+    }
+
+    .stage {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      background: var(--paper);
+      border: 1px solid var(--line-dark);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.10);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    body.fs-mode .stage {
+      border: none;
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      display: none;
+      flex-direction: column;
+      background: var(--paper);
+      padding: 26px 48px 38px 48px;
+      border-top: 5px solid var(--navy);
+    }
+    .slide.active { display: flex; }
+
+    .slide-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--navy);
+      margin-bottom: 13px;
+      flex-shrink: 0;
+    }
+    .sec-tag {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--steel);
+      margin-bottom: 3px;
+    }
+    .slide-title {
+      font-size: 25.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .slide-foot {
+      position: absolute;
+      left: 48px; right: 48px; bottom: 10px;
+      height: 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* =========================================================================
+       4. Typography, Grids, Callouts & Booktabs Three-Line Tables
+       ========================================================================= */
+    p, li {
+      font-size: 15px;
+      line-height: 1.52;
+      color: var(--body);
+    }
+    strong { color: var(--ink); }
+
+    ul.blist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    ul.blist li {
+      position: relative;
+      padding-left: 15px;
+    }
+    ul.blist li::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 9px;
+      width: 5px; height: 5px;
+      background: var(--navy);
+    }
+    ul.blist.sm li { font-size: 13.8px; line-height: 1.46; }
+    ul.blist.sm li::before { top: 8px; width: 4.5px; height: 4.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; min-height: 0; }
+    .grid-55-45 { display: grid; grid-template-columns: 1.18fr 1fr; gap: 20px; flex: 1; min-height: 0; }
+    .grid-45-55 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; flex: 1; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+    .col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+
+    .subhead {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--navy);
+      border-bottom: 1px solid var(--line-dark);
+      padding-bottom: 3px;
+    }
+
+    .box {
+      background: var(--tint);
+      border-left: 3px solid var(--navy);
+      padding: 8px 12px;
+      font-size: 13.8px;
+      line-height: 1.48;
+      color: var(--body);
+    }
+    .box.red { border-left-color: var(--crimson); background: var(--crimson-bg); }
+    .box.green { border-left-color: var(--green); background: var(--green-bg); }
+    .box.blue { border-left-color: var(--steel); background: var(--blue-bg); }
+
+    .caption {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.32;
+    }
+
+    /* Booktabs Three-Line Academic Table */
+    table.bt {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      border-top: 1.8px solid var(--navy);
+      border-bottom: 1.8px solid var(--navy);
+      background: #FFFFFF;
+    }
+    table.bt.xs { font-size: 12.2px; }
+    table.bt thead th {
+      text-align: left;
+      font-weight: 700;
+      color: var(--ink);
+      padding: 6px 8px;
+      border-bottom: 0.8px solid var(--navy);
+      background: var(--tint);
+    }
+    table.bt tbody td {
+      padding: 5.5px 8px;
+      color: var(--body);
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: middle;
+      line-height: 1.4;
+    }
+    table.bt tbody tr:last-child td { border-bottom: none; }
+    table.bt th.c, table.bt td.c { text-align: center; }
+    table.bt th.r, table.bt td.r { text-align: right; font-variant-numeric: tabular-nums; }
+    .c-navy { color: var(--navy); font-weight: 700; }
+    .c-red { color: var(--crimson); font-weight: 700; }
+    .c-green { color: var(--green); font-weight: 700; }
+
+    /* =========================================================================
+       5. Pure HTML/CSS Academic Math Typography (Zero External CDNs)
+       ========================================================================= */
+    .eq {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--tint);
+      border-left: 2.5px solid var(--navy);
+      padding: 6px 14px;
+    }
+    .eq-c {
+      flex: 1;
+      text-align: center;
+      font-family: var(--font-math);
+      font-size: 15.8px;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .eq-c.sm { font-size: 14px; }
+    .eq-n {
+      font-family: var(--font-math);
+      font-size: 13px;
+      color: var(--muted);
+      margin-left: 10px;
+      white-space: nowrap;
+    }
+
+    .m { font-family: var(--font-math); font-size: 1.03em; white-space: nowrap; color: var(--ink); }
+    .m i, .eq-c i { font-style: italic; }
+    .m .op, .eq-c .op { font-style: normal; font-family: var(--font-math); }
+    .m sub, .eq-c sub { font-size: 0.72em; vertical-align: -0.22em; line-height: 0; }
+    .m sup, .eq-c sup { font-size: 0.72em; vertical-align: 0.42em; line-height: 0; }
+
+    .dot, .ddot, .overbar, .overhat {
+      position: relative;
+      display: inline-block;
+      font-style: italic;
+      line-height: 1;
+    }
+    .dot::after {
+      content: "\00B7";
+      position: absolute;
+      top: -0.45em; left: 50%;
+      transform: translateX(-45%);
+      font-style: normal; font-weight: 700; font-size: 0.95em;
+    }
+    .ddot::after {
+      content: "\00B7\00B7";
+      position: absolute;
+      top: -0.45em; left: 50%;
+      transform: translateX(-48%);
+      font-style: normal; font-weight: 700; font-size: 0.85em;
+      letter-spacing: -0.1em;
+    }
+    .overbar::after {
+      content: "";
+      position: absolute;
+      top: -0.12em; left: 0.05em; right: 0.03em;
+      border-top: 1.2px solid currentColor;
+    }
+    .overhat::after {
+      content: "^";
+      position: absolute;
+      top: -0.42em; left: 50%;
+      transform: translateX(-45%) scaleX(1.1);
+      font-style: normal; font-size: 0.72em; font-weight: 700;
+    }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 2px;
+      font-size: 0.88em;
+      line-height: 1.12;
+    }
+    .frac > .fn { padding: 0 3px 1px 3px; border-bottom: 1px solid currentColor; }
+    .frac > .fd { padding: 1px 3px 0 3px; }
+
+    .mat {
+      display: inline-grid;
+      vertical-align: middle;
+      position: relative;
+      padding: 2px 7px;
+      margin: 0 2px;
+      gap: 3px 12px;
+      text-align: center;
+      font-size: 0.88em;
+    }
+    .mat.c1 { grid-template-columns: auto; }
+    .mat.c2 { grid-template-columns: auto auto; }
+    .mat::before, .mat::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0; width: 5px;
+      border-top: 1.2px solid currentColor;
+      border-bottom: 1.2px solid currentColor;
+    }
+    .mat::before { left: 0; border-left: 1.2px solid currentColor; }
+    .mat::after  { right: 0; border-right: 1.2px solid currentColor; }
+
+    /* =========================================================================
+       6. Speaker Notes Drawer & Overview Modal
+       ========================================================================= */
+    .notes-panel {
+      position: fixed;
+      right: 16px; bottom: 16px;
+      width: 460px; max-width: calc(100vw - 32px);
+      max-height: 44vh;
+      background: #FFFFFF;
+      border: 1.5px solid var(--navy);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.22);
+      z-index: 80;
+      display: none;
+      flex-direction: column;
+    }
+    .notes-panel.open { display: flex; }
+    .notes-hd {
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .notes-bd {
+      padding: 11px 14px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--body);
+    }
+
+    .ov-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .ov-modal.open { display: flex; }
+    .ov-card {
+      width: min(1060px, 95vw);
+      max-height: 88vh;
+      background: #FFFFFF;
+      border: 1px solid var(--line-dark);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .ov-hd {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line-dark);
+      background: var(--tint);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .ov-grid {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      overflow-y: auto;
+    }
+    .ov-cell {
+      border: 1px solid var(--line-dark);
+      padding: 9px 11px;
+      cursor: pointer;
+      background: #FFFFFF;
+    }
+    .ov-cell:hover { border-color: var(--navy); background: var(--tint); }
+    .ov-cell.cur { border: 2px solid var(--navy); background: var(--blue-bg); }
+
+    /* =========================================================================
+       7. Slide 4 Interactive Canvas Simulator Controls & Layout
+       ========================================================================= */
+    .sim-ctrl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--tint);
+      border: 1px solid var(--line-dark);
+      padding: 6px 12px;
+      flex-shrink: 0;
+    }
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ctrl-lbl {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--line-dark);
+      border-radius: 3px;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+    .seg-btn {
+      height: 25px;
+      padding: 0 8px;
+      border: none;
+      border-right: 1px solid var(--line-dark);
+      background: #FFFFFF;
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn:last-child { border-right: none; }
+    .seg-btn:hover { background: var(--tint); color: var(--navy); }
+    .seg-btn.act-bw { background: var(--crimson); color: #FFFFFF; }
+    .seg-btn.act-fw { background: var(--teal); color: #FFFFFF; }
+    .seg-btn.act-navy { background: var(--navy); color: #FFFFFF; }
+
+    .sim-slider {
+      width: 78px;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+    .sim-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 38px;
+      text-align: right;
+    }
+    .sim-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1.04fr 1.44fr;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+    .cv-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background: #FFFFFF;
+      border: 1px solid var(--line);
+    }
+    .cv-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px 8px;
+      background: var(--tint);
+      border: 1px solid var(--line);
+      padding: 5px 8px;
+      font-size: 11.2px;
+      line-height: 1.35;
+      color: var(--body);
+      flex-shrink: 0;
+    }
+    .telemetry-strip strong { color: var(--navy); }
+    .sim-note-bar {
+      background: var(--tint);
+      border-left: 3px solid var(--navy);
+      padding: 5px 10px;
+      font-size: 12.2px;
+      line-height: 1.4;
+      color: var(--body);
+      flex-shrink: 0;
+    }
+    .sim-note-bar.warn-fw {
+      background: var(--teal-bg);
+      border-left-color: var(--teal);
+      color: #134E4A;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== TOP TOOLBAR (NORMAL MODE) ==================== -->
+  <header class="top-bar">
+    <div class="bar-left">
+      <span class="course-tag">橋梁風工程 期末報告 | Wang et al. (2025)</span>
+    </div>
+    <div class="bar-center">
+      <button class="btn" id="btnPrev">&larr; 上一頁</button>
+      <span class="counter" id="topCounter">1 / 14</span>
+      <button class="btn" id="btnNext">下一頁 &rarr;</button>
+      <div class="timer-box" id="timerBox" title="20 分鐘倒數計時器">
+        <span class="timer-val" id="timerVal">20:00</span>
+        <button class="t-btn" id="btnTimerToggle">開始</button>
+        <button class="t-btn" id="btnTimerReset">重設</button>
+      </div>
+    </div>
+    <div class="bar-right">
+      <button class="btn" id="btnNotes">備忘 (N)</button>
+      <button class="btn" id="btnOverview">總覽 (G)</button>
+      <button class="btn" id="btnFS">全螢幕 (F)</button>
+    </div>
+  </header>
+
+  <!-- ==================== FLOATING BAR (FULLSCREEN MODE) ==================== -->
+  <div class="floating-bar" id="floatingBar">
+    <button class="btn" onclick="prevSlide()">&larr;</button>
+    <span class="counter" id="floatCounter">1 / 14</span>
+    <button class="btn" onclick="nextSlide()">&rarr;</button>
+    <span class="float-timer" id="floatTimer">20:00</span>
+    <button class="btn" onclick="toggleNotes()">備忘 (N)</button>
+    <button class="btn" onclick="toggleOverview()">總覽 (G)</button>
+    <button class="btn" onclick="exitFullscreenMode()">退出全螢幕 (Esc)</button>
+  </div>
+
+  <!-- ==================== SCALED 1280x720 STAGE ==================== -->
+  <main class="stage-viewport" id="stageViewport">
+    <div class="stage" id="stage">
+
+      <!-- =========================================================
+           SLIDE 1: Cover
+           ========================================================= -->
+      <section class="slide active" data-title="封面：考量螺旋槳渦動顫振效應之電動飛機機翼初步氣彈最佳化" data-time="0.5 min" style="padding:62px 72px 46px 72px;">
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+          <div style="font-size:13.5px;font-weight:700;letter-spacing:0.12em;color:var(--steel);margin-bottom:22px;">
+            橋梁風工程 期末口頭報告 &nbsp;|&nbsp; BRIDGE WIND ENGINEERING FINAL SEMINAR
+          </div>
+          <h1 style="font-size:40px;font-weight:700;color:var(--navy);line-height:1.28;margin-bottom:18px;">
+            考量螺旋槳渦動顫振效應之<br/>電動飛機機翼初步氣彈最佳化
+          </h1>
+          <div style="font-size:21px;font-weight:600;color:var(--muted);line-height:1.4;max-width:960px;margin-bottom:56px;">
+            Preliminary aeroelastic optimization of electric aircraft wings including propeller whirl flutter effects
+          </div>
+
+          <div style="border-top:1.5px solid var(--line-dark);border-bottom:1.5px solid var(--line-dark);padding:24px 0;display:grid;grid-template-columns:1.35fr 1fr;gap:48px;">
+            <div>
+              <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px;">導讀期刊論文 (SOURCE PAPER)</div>
+              <div style="font-size:15.5px;line-height:1.78;color:var(--ink);">
+                <strong>作者：</strong>Zhijun Wang*, Vanessa Q. Liu Xu, Roeland De Breuker<br/>
+                <strong>機構：</strong>Faculty of Aerospace Engineering, Delft University of Technology (TU Delft)<br/>
+                <strong>期刊：</strong><em>Aerospace Science and Technology</em>, Vol. 157 (2025), 109813
+              </div>
+            </div>
+            <div>
+              <div style="font-size:12px;font-weight:700;letter-spacing:0.08em;color:var(--muted);margin-bottom:10px;">報告人資訊 (PRESENTER)</div>
+              <div style="font-size:15.5px;line-height:1.78;color:var(--ink);">
+                <strong>報告人：</strong>蔡亞澤<br/>
+                <strong>所屬系所：</strong>淡江大學土木工程學系 結構組<br/>
+                <strong>報告日期：</strong>2026 年 12 月
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot" style="left:72px;right:72px;">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>01 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 2: Outline (4 columns, vertically centered, no time col, no tip box)
+           ========================================================= -->
+      <section class="slide" data-title="報告大綱" data-time="0.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">OUTLINE</div>
+            <h2 class="slide-title">報告大綱</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="justify-content:center;">
+          <table class="bt" style="font-size:15px;">
+            <thead>
+              <tr>
+                <th class="c" style="width:9%;padding:13px 10px;">單元</th>
+                <th style="width:28%;padding:13px 10px;">主題</th>
+                <th style="width:51%;padding:13px 10px;">核心內容與對應論文圖表</th>
+                <th class="c" style="width:12%;padding:13px 10px;">投影片</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr onclick="goToSlide(2)" style="cursor:pointer;">
+                <td class="c c-navy" style="padding:14px 10px;">1</td>
+                <td class="c-navy" style="padding:14px 10px;">研究背景與渦動顫振物理</td>
+                <td style="padding:14px 10px;">DEP 與大展弦比機翼挑戰、文獻缺口、逆向／順向渦動互動模擬 (Fig. 5)</td>
+                <td class="c" style="padding:14px 10px;">3 – 4</td>
+              </tr>
+              <tr onclick="goToSlide(4)" style="cursor:pointer;">
+                <td class="c c-navy" style="padding:14px 10px;">2</td>
+                <td class="c-navy" style="padding:14px 10px;">全耦合氣彈模型與解析靈敏度</td>
+                <td style="padding:14px 10px;">耦合幾何力學模型 (Fig. 1)、PROTEUS 與 Houbolt–Reed 狀態空間及解析導數</td>
+                <td class="c" style="padding:14px 10px;">5 – 6</td>
+              </tr>
+              <tr onclick="goToSlide(6)" style="cursor:pointer;">
+                <td class="c c-navy" style="padding:14px 10px;">3</td>
+                <td class="c-navy" style="padding:14px 10px;">最佳化架構與孤立邊界分析</td>
+                <td style="padding:14px 10px;">GCMMA 數學設定與 GENESIS 參考機型 (Fig. 2, Tables 1–7)、孤立邊界 (Fig. 4)</td>
+                <td class="c" style="padding:14px 10px;">7 – 8</td>
+              </tr>
+              <tr onclick="goToSlide(8)" style="cursor:pointer;">
+                <td class="c c-navy" style="padding:14px 10px;">4</td>
+                <td class="c-navy" style="padding:14px 10px;">最佳化結果與失穩綜合比較</td>
+                <td style="padding:14px 10px;">收斂與重估 (Fig. 6)、厚度與複材勁度剪裁 (Figs. 8–9)、剛性 vs 彈性支撐 (Table 10)</td>
+                <td class="c" style="padding:14px 10px;">9 – 11</td>
+              </tr>
+              <tr onclick="goToSlide(11)" style="cursor:pointer;">
+                <td class="c c-navy" style="padding:14px 10px;">5</td>
+                <td class="c-navy" style="padding:14px 10px;">支撐敏感度、橋梁對照與結論</td>
+                <td style="padding:14px 10px;">勁度參數研究與 3D 振型 (Figs. 10–11)、橋梁風工程跨領域對照、結論與展望</td>
+                <td class="c" style="padding:14px 10px;">12 – 14</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>02 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 3: Research Background & Literature Gap
+           ========================================================= -->
+      <section class="slide" data-title="研究背景與文獻缺口" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 1 — Introduction &amp; Research Gap</div>
+            <h2 class="slide-title">研究背景：DEP 電動飛機雙重氣彈失穩與文獻缺口</h2>
+          </div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-45-55">
+            <div class="col">
+              <div class="subhead">DEP 構型與大展弦比機翼之氣彈挑戰</div>
+              <ul class="blist">
+                <li><strong>分散式電力推進 (DEP)：</strong>沿翼展分散配置多具電動螺旋槳，大幅提升氣動與推進效率，為永續減碳航空之核心構型。</li>
+                <li><strong>大展弦比柔性複材機翼：</strong>細長輕薄機翼（本文 <span class="m"><i>AR</i> = 11.08</span>）結構柔度高、易大變形，使<strong>經典機翼彎扭顫振 (Wing Flutter)</strong> 臨界空速降低。</li>
+                <li><strong>螺旋槳渦動顫振 (Whirl Flutter)：</strong>彈性支撐之旋轉轉子受陀螺效應與非定常氣動力矩耦合，可能與機翼彎扭模態交互作用並引發災難性破壞。</li>
+              </ul>
+              <div class="box red" style="margin-top:auto;">
+                <strong>核心需求：</strong>機翼與多組彈性支撐螺旋槳須於<strong>初步設計階段</strong>即建構為全耦合氣彈系統，同時兼顧輕量化與雙重穩定邊界。
+              </div>
+            </div>
+
+            <div class="col">
+              <div class="subhead">既有 DEP 氣彈文獻三類方法對照</div>
+              <table class="bt xs">
+                <thead>
+                  <tr>
+                    <th style="width:27%;">建模路線 / 代表文獻</th>
+                    <th style="width:37%;">分析能力</th>
+                    <th style="width:36%;">主要限制</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="c-navy">集中質量法<br/>Amoozgar et al. (2021)</td>
+                    <td>以集中質量與隨動推力評估螺旋槳對機翼顫振之影響。</td>
+                    <td class="c-red">缺乏螺旋槳俯仰／偏航自由度，<strong>無法分析渦動顫振</strong>。</td>
+                  </tr>
+                  <tr>
+                    <td class="c-navy">多體動力學法<br/>NASA X-57 (2018–19)</td>
+                    <td>採 CAMRAD II / DYMORE 進行高保真全機渦動穩定分析。</td>
+                    <td>計算成本極高，僅能分析既有機翼，<strong>難以執行梯度最佳化</strong>。</td>
+                  </tr>
+                  <tr>
+                    <td class="c-navy">Houbolt–Reed 解析法<br/>Liu Xu (2020) / Böhnisch</td>
+                    <td>2-DOF 剛性吊架耦合柔性機翼，適合參數與敏感度研究。</td>
+                    <td>聚焦既有機翼之特性評估，尚未導入結構尺寸最佳化。</td>
+                  </tr>
+                  <tr style="background:var(--blue-bg);">
+                    <td class="c-navy">本研究貢獻<br/>Wang et al. (2025)</td>
+                    <td><strong>擴展 TU Delft PROTEUS</strong>：耦合狀態空間模型 + <strong>解析特徵值靈敏度</strong>。</td>
+                    <td class="c-green"><strong>填補 DEP 機翼氣彈剪裁最佳化空白</strong>，首度納入渦動顫振約束。</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="box blue" style="margin-top:auto;">
+                <strong>研究目標：</strong>藉由複合材料<strong>氣彈剪裁 (Aeroelastic Tailoring)</strong> 最小化機翼質量，並同時滿足經典機翼顫振與螺旋槳渦動顫振穩定性。
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>03 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 4: Whirl Flutter Physics — Interactive HTML5 Canvas Simulator & Fig. 5
+           ========================================================= -->
+      <section class="slide" data-title="渦動顫振物理機制 — 逆向與順向渦動互動模擬 (Fig. 5)" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 2.2 &amp; 5.2 — Interactive Whirl Flutter Physics &amp; Fig. 5</div>
+            <h2 class="slide-title">渦動顫振物理機制 — 逆向與順向渦動互動模擬 (Fig. 5)</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:7px;">
+          <!-- Interactive Controls Bar -->
+          <div class="sim-ctrl-bar">
+            <div class="ctrl-group">
+              <span class="ctrl-lbl">模態：</span>
+              <div class="seg-group">
+                <button class="seg-btn act-bw" id="btnModeBW">逆向渦動 BW (順時針)</button>
+                <button class="seg-btn" id="btnModeFW">順向渦動 FW (逆時針)</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-lbl">狀態：</span>
+              <div class="seg-group">
+                <button class="seg-btn" id="btnRegStable">穩定收斂 (s&gt;1)</button>
+                <button class="seg-btn act-navy" id="btnRegCrit">臨界邊界 (s=1)</button>
+                <button class="seg-btn" id="btnRegDiv">發散失穩 (s&lt;1)</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-lbl">阻尼／發散率 &sigma;：</span>
+              <input type="range" id="sldSigma" class="sim-slider" min="-0.6" max="0.6" step="0.05" value="0" />
+              <span class="sim-val" id="valSigma">0.00</span>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-lbl">倍速：</span>
+              <input type="range" id="sldSpeed" class="sim-slider" min="0.3" max="2.0" step="0.1" value="1.0" style="width:62px;" />
+              <span class="sim-val" id="valSpeed">1.0x</span>
+            </div>
+
+            <div class="ctrl-group">
+              <button class="btn" id="btnSimPlay" style="height:25px;padding:0 9px;">暫停</button>
+              <button class="btn" id="btnSimReset" style="height:25px;padding:0 9px;">重置軌跡</button>
+            </div>
+          </div>
+
+          <!-- Three Synchronized HTML5 Canvas Panels -->
+          <div class="sim-grid-3">
+            <!-- Panel 1: Front-View 4-Blade Propeller & Hub Precession -->
+            <div class="col" style="gap:4px;">
+              <div class="cv-wrap"><canvas id="cvFront"></canvas></div>
+              <div class="telemetry-strip">
+                <div><strong>自轉 &Omega;：</strong>逆時針 (CCW)</div>
+                <div><strong>進動：</strong><span id="telDir" class="c-red">順時針 (CW)</span></div>
+                <div><strong>即時振幅：</strong><span id="telAmp">4.65 &times;10<sup>&minus;2</sup></span></div>
+                <div><strong>狀態：</strong><span id="telState" class="c-navy">臨界等幅 (s=1)</span></div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Live Fig. 5(a) Phase Plane -->
+            <div class="col" style="gap:4px;">
+              <div class="cv-wrap"><canvas id="cvPhase"></canvas></div>
+              <div class="caption"><strong>Fig. 5(a)</strong> 相平面軌跡 (<span class="m">&theta;</span> vs. <span class="m">&psi;</span>, 10<sup>&minus;2</sup> rad)</div>
+            </div>
+
+            <!-- Panel 3: Live Fig. 5(b) Time History -->
+            <div class="col" style="gap:4px;">
+              <div class="cv-wrap"><canvas id="cvTime"></canvas></div>
+              <div class="caption"><strong>Fig. 5(b)</strong> 俯仰／偏航位移與角速度時程 (<span class="m"><i>t</i> &isin; [0, 0.5] s</span>)</div>
+            </div>
+          </div>
+
+          <!-- Dynamic Physical Note Bar -->
+          <div class="sim-note-bar" id="simNoteBar">
+            <strong>物理機制：</strong>旋轉轉子之<strong>陀螺效應</strong>耦合俯仰 (<span class="m">&theta;</span>) 與偏航 (<span class="m">&psi;</span>) 並分裂為低頻<strong>逆向渦動 (BW)</strong> 與高頻<strong>順向渦動 (FW)</strong>。於剛性機翼與剛性葉片假設下，<strong>僅逆向渦動會發散失穩</strong>（如論文 Fig. 5 熱機 P1 呈順時針進動，與逆時針自轉 <span class="m">&Omega;</span> 相反）。
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>04 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 5: Fully-Coupled Geometric Model — Fig. 1
+           ========================================================= -->
+      <section class="slide" data-title="全耦合幾何力學模型 (Fig. 1)" data-time="2 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 2.2 &amp; 2.3 — Coupled Propeller-Wing Geometry (Fig. 1)</div>
+            <h2 class="slide-title">全耦合螺旋槳–機翼幾何與力學參數模型 (Fig. 1)</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:8px;">
+          <div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;">
+            <svg id="svgFig1" viewBox="0 0 1180 415" width="100%" style="max-height:405px;background:#FFFFFF;border:1px solid var(--line);">
+              <defs>
+                <marker id="arr-blk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0F172A"/>
+                </marker>
+                <marker id="arr-sm" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0F172A"/>
+                </marker>
+                <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#94A3B8"/>
+                  <stop offset="45%" stop-color="#334155"/>
+                  <stop offset="55%" stop-color="#0F172A"/>
+                  <stop offset="100%" stop-color="#94A3B8"/>
+                </linearGradient>
+              </defs>
+
+              <!-- LEFT PANEL: 3D ISOMETRIC WING + BEAM AXIS + PROPELLER -->
+              <path d="M 88 260 L 456 105" fill="none" stroke="#334155" stroke-width="1.2"/>
+              <path d="M 294 345 L 555 170" fill="none" stroke="#334155" stroke-width="1.2"/>
+
+              <!-- 6 Airfoil Ribs -->
+              <path d="M 88 260 C 115 245, 200 282, 294 345 C 218 318, 125 288, 88 260 Z" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-width="1.1"/>
+              <path d="M 164 228 C 190 214, 268 248, 355 305 C 284 282, 198 254, 164 228 Z" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-width="1.1"/>
+              <path d="M 239 196 C 264 182, 336 214, 412 266 C 346 244, 270 219, 239 196 Z" fill="#FFFFFF" fill-opacity="0.80" stroke="#0F172A" stroke-width="1.2"/>
+              <path d="M 314 164 C 336 152, 400 180, 465 229 C 408 210, 342 186, 314 164 Z" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-width="1.1"/>
+              <path d="M 386 134 C 405 123, 460 148, 514 195 C 464 179, 410 155, 386 134 Z" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-width="1.1"/>
+              <path d="M 456 105 C 472 96, 514 116, 555 170 C 516 154, 476 124, 456 105 Z" fill="#FFFFFF" fill-opacity="0.72" stroke="#0F172A" stroke-width="1.05"/>
+
+              <!-- Beam Axis + 6 FE Nodes -->
+              <line x1="158" y1="286" x2="484" y2="124" stroke="#0F172A" stroke-width="2.6"/>
+              <circle cx="158" cy="286" r="4" fill="#0F172A"/>
+              <circle cx="228" cy="251" r="4" fill="#0F172A"/>
+              <circle cx="295" cy="218" r="4.2" fill="#0F172A"/>
+              <circle cx="364" cy="183" r="4" fill="#0F172A"/>
+              <circle cx="426" cy="153" r="4" fill="#0F172A"/>
+              <circle cx="484" cy="124" r="3.8" fill="#0F172A"/>
+
+              <!-- Beam axis label & leader -->
+              <text x="260" y="34" font-size="16" font-weight="600" fill="#0F172A" font-family="sans-serif">Beam axis</text>
+              <polyline points="256,42 350,42 404,160" fill="none" stroke="#0F172A" stroke-width="1.15" marker-end="url(#arr-sm)"/>
+
+              <!-- Rib 3 node: heave h & twist alpha -->
+              <line x1="205" y1="218" x2="365" y2="218" stroke="#334155" stroke-width="1.1" stroke-dasharray="5,3"/>
+              <line x1="295" y1="218" x2="295" y2="262" stroke="#0F172A" stroke-width="1.4" marker-end="url(#arr-sm)"/>
+              <text x="303" y="259" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">h</text>
+              <path d="M 244 218 A 50 50 0 0 1 251 198" fill="none" stroke="#0F172A" stroke-width="1.1" marker-end="url(#arr-sm)"/>
+              <text x="228" y="213" font-size="16" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">&alpha;</text>
+
+              <!-- Flexible Pylon Rod forward of Rib 3 -->
+              <line x1="239" y1="196" x2="174" y2="167" stroke="#334155" stroke-width="1" stroke-dasharray="4,3"/>
+              <path d="M 239 196 Q 218 182, 204 166" fill="none" stroke="#0F172A" stroke-width="1.4"/>
+              <path d="M 183 171 A 48 48 0 0 1 196 155" fill="none" stroke="#0F172A" stroke-width="1.05" marker-end="url(#arr-sm)"/>
+              <text x="166" y="164" font-size="16" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">&theta;</text>
+              <line x1="204" y1="166" x2="148" y2="112" stroke="#334155" stroke-width="1" stroke-dasharray="4,3"/>
+              <line x1="204" y1="166" x2="139" y2="68" stroke="#0F172A" stroke-width="1.4"/>
+              <path d="M 161 124 A 46 46 0 0 1 171 111" fill="none" stroke="#0F172A" stroke-width="1.05" marker-end="url(#arr-sm)"/>
+              <text x="143" y="106" font-size="16" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">&psi;</text>
+
+              <!-- 2-Blade Propeller -->
+              <g transform="translate(139, 68) rotate(-46)">
+                <ellipse cx="0" cy="0" rx="64" ry="4.2" fill="url(#bladeGrad)"/>
+                <circle cx="0" cy="0" r="3.6" fill="#334155"/>
+              </g>
+
+              <!-- Bottom-Left Local Coordinate Triad -->
+              <g transform="translate(76, 336)">
+                <line x1="0" y1="0" x2="58" y2="0" stroke="#0F172A" stroke-width="1.3" marker-end="url(#arr-sm)"/>
+                <text x="64" y="4" font-size="14" font-family="sans-serif" fill="#0F172A">x</text>
+                <line x1="0" y1="0" x2="48" y2="-22" stroke="#0F172A" stroke-width="1.3" marker-end="url(#arr-sm)"/>
+                <text x="53" y="-21" font-size="14" font-family="sans-serif" fill="#0F172A">y</text>
+                <line x1="0" y1="0" x2="0" y2="48" stroke="#0F172A" stroke-width="1.3" marker-end="url(#arr-sm)"/>
+                <text x="7" y="54" font-size="14" font-family="sans-serif" fill="#0F172A">z</text>
+              </g>
+
+              <!-- CENTER TRANSITION ARROW -->
+              <polygon points="498,266 568,266 568,255 589,275 568,295 568,284 498,284" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+
+              <!-- RIGHT PANEL: 2D PARAMETER SCHEMATIC -->
+              <line x1="930" y1="128" x2="1062" y2="128" stroke="#0F172A" stroke-width="2.1" marker-end="url(#arr-blk)"/>
+              <text x="1050" y="114" font-size="17" font-family="sans-serif" fill="#0F172A">x</text>
+              <line x1="930" y1="128" x2="1048" y2="28" stroke="#0F172A" stroke-width="2.1" marker-end="url(#arr-blk)"/>
+              <text x="1024" y="25" font-size="17" font-family="sans-serif" fill="#0F172A">y</text>
+              <line x1="930" y1="128" x2="930" y2="365" stroke="#0F172A" stroke-width="2.1" marker-end="url(#arr-blk)"/>
+              <text x="937" y="372" font-size="17" font-family="sans-serif" fill="#0F172A">z</text>
+
+              <!-- Vertical Dashed Projection Lines -->
+              <line x1="640" y1="78" x2="640" y2="386" stroke="#334155" stroke-width="1.05" stroke-dasharray="4,3"/>
+              <line x1="746" y1="78" x2="746" y2="206" stroke="#334155" stroke-width="1.05" stroke-dasharray="4,3"/>
+              <line x1="796" y1="236" x2="796" y2="386" stroke="#334155" stroke-width="1.05" stroke-dasharray="4,3"/>
+              <line x1="958" y1="78" x2="958" y2="386" stroke="#334155" stroke-width="1.05" stroke-dasharray="4,3"/>
+
+              <!-- Upper Dimension Arrows: e_psi and l_psi - ab -->
+              <line x1="642" y1="95" x2="744" y2="95" stroke="#0F172A" stroke-width="1.2" marker-start="url(#arr-sm)" marker-end="url(#arr-sm)"/>
+              <text x="693" y="84" text-anchor="middle" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">e<tspan dy="4" font-size="12">&psi;</tspan></text>
+              <line x1="748" y1="95" x2="956" y2="95" stroke="#0F172A" stroke-width="1.2" marker-start="url(#arr-sm)" marker-end="url(#arr-sm)"/>
+              <text x="852" y="84" text-anchor="middle" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">l<tspan dy="4" font-size="12">&psi;</tspan><tspan dy="-4"> &minus; ab</tspan></text>
+
+              <!-- Lower Dimension Arrows: e_theta and l_theta - ab -->
+              <line x1="642" y1="350" x2="794" y2="350" stroke="#0F172A" stroke-width="1.2" marker-start="url(#arr-sm)" marker-end="url(#arr-sm)"/>
+              <text x="718" y="338" text-anchor="middle" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">e<tspan dy="4" font-size="12">&theta;</tspan></text>
+              <line x1="798" y1="350" x2="956" y2="350" stroke="#0F172A" stroke-width="1.2" marker-start="url(#arr-sm)" marker-end="url(#arr-sm)"/>
+              <text x="877" y="338" text-anchor="middle" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">l<tspan dy="4" font-size="12">&theta;</tspan><tspan dy="-4"> &minus; ab</tspan></text>
+
+              <!-- Wing Airfoil & EA -->
+              <line x1="806" y1="290" x2="1015" y2="290" stroke="#334155" stroke-width="1.05" stroke-dasharray="4,3"/>
+              <path d="M 838 250 C 875 236, 960 264, 1034 316 C 955 294, 868 268, 838 250 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.5"/>
+              <line x1="796" y1="236" x2="1034" y2="316" stroke="#0F172A" stroke-width="1.3"/>
+              <line x1="796" y1="236" x2="676" y2="196" stroke="#334155" stroke-width="1.05" stroke-dasharray="4,3"/>
+
+              <circle cx="958" cy="290" r="3.5" fill="#0F172A"/>
+              <path d="M 958 290 m -6,0 a 6,6 0 1,1 12,0 a 8.5,8.5 0 1,1 -17,0 a 10.5,10.5 0 0,1 10.5,-10.5" fill="none" stroke="#0F172A" stroke-width="1.15"/>
+              <text x="965" y="320" font-size="15" font-weight="600" font-family="sans-serif" fill="#0F172A">EA</text>
+              <line x1="958" y1="176" x2="958" y2="280" stroke="#0F172A" stroke-width="1.35" marker-end="url(#arr-sm)"/>
+              <text x="966" y="220" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">h</text>
+              <path d="M 822 290 A 136 136 0 0 1 831 248" fill="none" stroke="#0F172A" stroke-width="1.15" marker-end="url(#arr-sm)"/>
+              <text x="807" y="274" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">&alpha;</text>
+
+              <!-- K_theta Spring -->
+              <circle cx="796" cy="236" r="3.2" fill="#0F172A"/>
+              <path d="M 796 236 m -6,0 a 6,6 0 1,1 12,0 a 9,9 0 1,1 -18,0 a 11.5,11.5 0 0,1 11.5,-11.5" fill="none" stroke="#0F172A" stroke-width="1.2"/>
+              <text x="768" y="261" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">K<tspan dy="4" font-size="12">&theta;</tspan></text>
+
+              <line x1="796" y1="236" x2="746" y2="206" stroke="#0F172A" stroke-width="1.5"/>
+              <line x1="746" y1="206" x2="660" y2="154" stroke="#334155" stroke-width="1.05" stroke-dasharray="4,3"/>
+              <path d="M 706 206 A 95 95 0 0 1 716 188" fill="none" stroke="#0F172A" stroke-width="1.1" marker-end="url(#arr-sm)"/>
+              <text x="689" y="201" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">&theta;</text>
+
+              <!-- K_psi Spring -->
+              <circle cx="746" cy="206" r="3.2" fill="#0F172A"/>
+              <path d="M 746 206 m -6,0 a 6,6 0 1,1 12,0 a 9,9 0 1,1 -18,0 a 11.5,11.5 0 0,1 11.5,-11.5" fill="none" stroke="#0F172A" stroke-width="1.2"/>
+              <text x="760" y="196" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">K<tspan dy="4" font-size="12">&psi;</tspan></text>
+
+              <line x1="746" y1="206" x2="640" y2="108" stroke="#0F172A" stroke-width="1.5"/>
+              <path d="M 678 165 A 78 78 0 0 1 687 151" fill="none" stroke="#0F172A" stroke-width="1.1" marker-end="url(#arr-sm)"/>
+              <text x="665" y="155" font-size="17" font-style="italic" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">&psi;</text>
+
+              <!-- Spinning Rotor Disk & Omega -->
+              <ellipse cx="640" cy="108" rx="34" ry="56" transform="rotate(24 640 108)" fill="none" stroke="#0F172A" stroke-width="1.4"/>
+              <path d="M 616 116 A 34 34 0 0 1 636 78" fill="none" stroke="#0F172A" stroke-width="1.2" marker-end="url(#arr-sm)"/>
+              <text x="602" y="92" font-size="18" font-family="Cambria Math, Times New Roman, serif" fill="#0F172A">&Omega;</text>
+            </svg>
+            <div class="caption" style="margin-top:3px;">Fig. 1. Illustration of a propeller-wing model with the main parameters indicated for deriving propeller aerodynamics and equations of motion [24].</div>
+          </div>
+
+          <div class="grid-3" style="flex-shrink:0;">
+            <div class="box" style="padding:6px 10px;font-size:12.6px;">
+              <strong>質量與吊架簡化：</strong>集總為轉子質量與馬達短艙質量，吊艙簡化為無質量剛桿；僅耦合機翼 <span class="m"><i>h</i>, &alpha;</span> 與螺旋槳 <span class="m">&theta;, &psi;</span>。
+            </div>
+            <div class="box" style="padding:6px 10px;font-size:12.6px;">
+              <strong>支撐剛度定義：</strong><span class="m"><i>K</i><sub>&theta;</sub> = <i>I</i><sub>&theta;</sub>(2&pi;<i>f</i><sub>&theta;</sub>)<sup>2</sup></span>、<span class="m"><i>K</i><sub>&psi;</sub> = <i>I</i><sub>&psi;</sub>(2&pi;<i>f</i><sub>&psi;</sub>)<sup>2</sup></span>，並以 <span class="m"><i>g</i><sub>&theta;</sub>, <i>g</i><sub>&psi;</sub></span> 表徵短艙結構阻尼。
+            </div>
+            <div class="box" style="padding:6px 10px;font-size:12.6px;">
+              <strong>廣義座標創新：</strong>直接採用 FEM <strong>梁節點自由度</strong>作為廣義座標（取代傳統非耦模態座標），便於無縫銜接有限元素分析。
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>05 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 6: Coupled State-Space Architecture & Analytical Sensitivity
+           ========================================================= -->
+      <section class="slide" data-title="狀態空間耦合架構與解析靈敏度" data-time="2 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 2 &amp; 3 — State-Space Coupling &amp; Analytical Sensitivity</div>
+            <h2 class="slide-title">狀態空間耦合架構與解析靈敏度推導</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:9px;">
+          <div class="subhead">1. 獨立子系統（PROTEUS 機翼 + Houbolt–Reed 孤立螺旋槳）</div>
+          <div class="grid-2" style="flex:0 0 auto;gap:14px;">
+            <div class="eq">
+              <div class="eq-c sm">
+                <strong>機翼 (共旋 Timoshenko 梁 + UVLM)：</strong><br/>
+                <span class="dot">x</span><sub>w</sub> = <i>A</i><sub>ss</sub><i>x</i><sub>w</sub> + <i>B</i><sub>ss</sub><span class="dot">&alpha;</span><sub>air</sub>
+              </div>
+              <div class="eq-n">(5)</div>
+            </div>
+            <div class="eq">
+              <div class="eq-c sm">
+                <strong>孤立螺旋槳 (Lagrange + 16 氣動導數)：</strong><br/>
+                <span class="dot">x</span><sub>p</sub> = <span class="overhat">A</span><sub>ss</sub><i>x</i><sub>p</sub>
+              </div>
+              <div class="eq-n">(8)</div>
+            </div>
+          </div>
+
+          <div class="subhead">2. 全耦合螺旋槳–機翼狀態空間系統（不計滑流氣動干擾）</div>
+          <div class="eq">
+            <div class="eq-c sm">
+              <i>M</i><sub>wp</sub><span class="ddot">q</span> + <i>C</i><sub>wp</sub><span class="dot">q</span> + <i>K</i><sub>wp</sub><i>q</i> = &Phi;<sub>1</sub><i>T</i><sub>AS</sub><i>R</i><sub>&alpha;</sub><i>Q</i><sub>w</sub><sup>a</sup>
+              &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
+              <span class="dot">x</span> =
+              <span class="mat c1">
+                <span><i>H</i><sub>1</sub><i>T</i><sub>1</sub>&Phi;<sub>2</sub></span>
+                <span><span class="overbar">H</span><sub>5</sub><sup>&minus;1</sup><span class="overbar">H</span><sub>6</sub></span>
+              </span><i>x</i> +
+              <span class="mat c1">
+                <span><i>H</i><sub>2</sub></span>
+                <span><span class="overbar">H</span><sub>5</sub><sup>&minus;1</sup><span class="overbar">H</span><sub>7</sub></span>
+              </span><span class="dot">&alpha;</span><sub>air</sub>
+              = <span class="overhat">A</span><sub>ss</sub><i>x</i> + <span class="overhat">B</span><sub>ss</sub><span class="dot">&alpha;</span><sub>air</sub>
+            </div>
+            <div class="eq-n">(14, 21)</div>
+          </div>
+          <p style="font-size:13.2px;color:var(--body);">
+            其中 <span class="m"><i>q</i> = [<i>q</i><sub>w</sub><sup>T</sup>, <i>q</i><sub>p</sub><sup>T</sup>]<sup>T</sup></span>；與原 PROTEUS 式 (5) 形式完全一致。隨空速遞增求解 <span class="m"><span class="overhat">A</span><sub>ss</sub></span> 特徵值 <span class="m">&lambda;</span>，當任一模態滿足 <strong><span class="m"><span class="op">Re</span>(&lambda;) &gt; 0</span></strong> 即判定失穩。
+          </p>
+
+          <div class="subhead">3. 特徵值解析靈敏度（驅動 1,080 設計變數之梯度最佳化）</div>
+          <div class="grid-2" style="flex:0 0 auto;gap:14px;">
+            <div class="eq">
+              <div class="eq-c sm">
+                <span class="frac"><span class="fn">&part;&lambda;</span><span class="fd">&part;<i>a</i><sub>ij</sub></span></span> =
+                <span class="frac"><span class="fn"><i>v</i><sup>T</sup> (&part;<span class="overhat">A</span><sub>ss</sub> / &part;<i>a</i><sub>ij</sub>) <i>u</i></span><span class="fd"><i>v</i><sup>T</sup><i>u</i></span></span>
+              </div>
+              <div class="eq-n">(22)</div>
+            </div>
+            <div class="eq">
+              <div class="eq-c sm">
+                <span class="frac"><span class="fn">d <span class="op">Re</span>(&lambda;)</span><span class="fd">d&delta;</span></span> =
+                <span class="frac"><span class="fn">&part;<span class="op">Re</span>(&lambda;)</span><span class="fd">&part;<span class="overhat">A</span><sub>ss</sub></span></span>
+                ( <span class="frac"><span class="fn">&part;<span class="overhat">A</span><sub>ss</sub></span><span class="fd">&part;&delta;</span></span> +
+                <span class="frac"><span class="fn">&part;<span class="overhat">A</span><sub>ss</sub></span><span class="fd">&part;<i>q</i><sub>w</sub></span></span>
+                <span class="frac"><span class="fn">d<i>q</i><sub>w</sub></span><span class="fd">d&delta;</span></span> +
+                <span class="frac"><span class="fn">&part;<span class="overhat">A</span><sub>ss</sub></span><span class="fd">&part;<i>x</i><sub>a</sub></span></span>
+                <span class="frac"><span class="fn">d<i>x</i><sub>a</sub></span><span class="fd">d&delta;</span></span> )
+              </div>
+              <div class="eq-n">(29)</div>
+            </div>
+          </div>
+
+          <div class="box green" style="margin-top:auto;font-size:13.2px;">
+            <strong>高效實作優勢：</strong>因螺旋槳安裝屬性固定，式 (29) 可直接沿用既有 PROTEUS 之機翼導數 <span class="m">&part;<i>M</i><sub>w</sub>/&part;&delta;, &part;<i>K</i><sub>w</sub>/&part;&delta;, d<i>q</i><sub>w</sub>/d&delta;, d<i>x</i><sub>a</sub>/d&delta;</span>，避免有限差分法重算上千次特徵值，大幅降低計算成本。
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>06 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 7: Optimization Setup & GENESIS Reference Aircraft
+           ========================================================= -->
+      <section class="slide" data-title="氣彈最佳化架構與 GENESIS 參考機型" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 4 &amp; 5.1 — Optimization Framework &amp; GENESIS Aircraft</div>
+            <h2 class="slide-title">氣彈最佳化架構與 GENESIS 參考 DEP 機型</h2>
+          </div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-45-55">
+            <div class="col" style="gap:8px;">
+              <svg id="svgFig2" viewBox="0 0 460 225" width="100%" style="background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption">Fig. 2. GENESIS 50 人座混合電動 DEP 飛機（內側熱機 P1 + 外側四具電動機 P2–P5）</div>
+
+              <table class="bt xs">
+                <thead>
+                  <tr><th>GENESIS 機型與載荷規格 (Tables 1–3)</th><th class="r">數值</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>翼展 Span / 展弦比 AR</td><td class="r">24.57 m / <strong>11.08</strong></td></tr>
+                  <tr><td>最大起飛重 MTOW / 轉子半徑 (P1, P2–5)</td><td class="r">23,600 kg / 1.965, 0.885 m</td></tr>
+                  <tr><td>靜力載荷工況 (3 LCs)</td><td class="r">+2.5G (海平面), 1G (巡航), &minus;1G</td></tr>
+                  <tr><td>安全係數 <span class="m"><i>s</i> = <i>V</i><sub>ins</sub> / (1.15 <i>V</i><sub>D</sub>) &ge; 1</span></td><td class="r c-red">要求 <i>V</i><sub>ins</sub> &ge; 221.4 m/s</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="col" style="gap:8px;">
+              <div class="subhead">GCMMA 最佳化問題定義 (Tables 5–6)</div>
+              <div class="eq" style="padding:5px 12px;">
+                <div class="eq-c sm">
+                  <span class="op">min</span><sub><i>V</i>, <span class="overbar">t</span></sub>
+                  <span class="frac"><span class="fn"><i>M</i>(<i>V</i>, <span class="overbar">t</span>)</span><span class="fd"><i>M</i><sub>0</sub></span></span>
+                  &nbsp;&nbsp;<span class="op">s.t.</span>&nbsp;&nbsp;
+                  <span class="frac"><span class="fn"><i>f</i><sub>i</sub><sup>j</sup>(<i>V</i>, <span class="overbar">t</span>)</span><span class="fd"><i>C</i><sub>i</sub><sup>0</sup></span></span> &le; 1,
+                  &nbsp;&minus;1 &le; &delta; &le; 1
+                </div>
+                <div class="eq-n">(30)</div>
+              </div>
+
+              <ul class="blist sm">
+                <li><strong>1,080 設計變數 (120 區段)：</strong>960 個複材疊層參數 <span class="m"><i>V</i></span> + 120 個標準化厚度 <span class="m"><span class="overbar">t</span></span>。</li>
+                <li><strong>六大類設計約束：</strong>疊層可行性 (720)、複材強度 (Strain &le; 1)、屈曲載荷 (Buckling &le; 1)、副翼效率 (<span class="m">&eta; &ge; 0.1</span>)、局部攻角 (<span class="m">|AoA| &le; 15&deg;</span>)、<strong>氣彈穩定性（前 10 臨界模態 <span class="m"><span class="op">Re</span>(&lambda;) &le; 0</span>）</strong>。</li>
+              </ul>
+
+              <div class="subhead" style="margin-top:2px;">對照最佳化案例設計 (Table 7)</div>
+              <table class="bt xs">
+                <thead>
+                  <tr><th>案例</th><th class="c">機翼氣彈約束</th><th class="c">渦動顫振約束</th><th>說明</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="c-navy">Case 1</td>
+                    <td class="c c-green">Yes</td>
+                    <td class="c c-red">No</td>
+                    <td>傳統 PROTEUS（螺旋槳僅計集中質量）</td>
+                  </tr>
+                  <tr>
+                    <td class="c-navy">Case 2</td>
+                    <td class="c c-green">Yes</td>
+                    <td class="c c-green">Yes</td>
+                    <td>本文擴充版（每工況 +10 全耦合約束）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>07 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 8: Isolated Propeller Whirl Flutter Boundaries — Fig. 4 & Table 4
+           ========================================================= -->
+      <section class="slide" data-title="孤立螺旋槳渦動邊界 (Fig. 4 & Table 4)" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 5.2 — Isolated Propeller Boundaries (Fig. 4 &amp; Table 4)</div>
+            <h2 class="slide-title">孤立螺旋槳渦動顫振邊界與基準支撐參數 (Fig. 4 &amp; Table 4)</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:7px;">
+          <div class="grid-2" style="flex:1;min-height:0;gap:16px;">
+            <div class="col" style="gap:3px;">
+              <svg id="svgFig4a" viewBox="0 0 460 275" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption"><strong>(a) Thermal engine (P1)</strong> — 結構阻尼由 0.001 增至 0.01，穩定區擴大</div>
+            </div>
+            <div class="col" style="gap:3px;">
+              <svg id="svgFig4b" viewBox="0 0 460 275" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption"><strong>(b) Electric engines (P2–P5)</strong> — 越靠翼尖樞軸長度越短，穩定區縮小</div>
+            </div>
+          </div>
+
+          <table class="bt xs" style="flex-shrink:0;">
+            <thead>
+              <tr>
+                <th>Table 4 選定臨界支撐參數 (<span class="m"><i>g</i><sub>&theta;</sub> = <i>g</i><sub>&psi;</sub> = 0.005</span>, <span class="m"><i>s</i> = 1</span>)</th>
+                <th class="r">P1 (熱機)</th>
+                <th class="r">P2 (電動)</th>
+                <th class="r">P3 (電動)</th>
+                <th class="r">P4 (電動)</th>
+                <th class="r">P5 (翼尖)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>非耦頻率 <span class="m"><i>f</i><sub>&theta;</sub> = <i>f</i><sub>&psi;</sub></span> [Hz]</td>
+                <td class="r c-navy">5</td><td class="r">12</td><td class="r">17</td><td class="r">26</td><td class="r c-red">32</td>
+              </tr>
+              <tr>
+                <td>轉動慣量 <span class="m"><i>I</i><sub>&theta;</sub> = <i>I</i><sub>&psi;</sub></span> [kg&middot;m<sup>2</sup>]</td>
+                <td class="r">4,499</td><td class="r">218</td><td class="r">127</td><td class="r">63</td><td class="r">47</td>
+              </tr>
+              <tr>
+                <td>支撐剛度 <span class="m"><i>K</i><sub>&theta;</sub> = <i>K</i><sub>&psi;</sub></span> [kNm/rad]</td>
+                <td class="r c-navy">4,440</td><td class="r">1,239</td><td class="r">1,449</td><td class="r">1,681</td><td class="r c-red">1,900</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="box" style="flex-shrink:0;padding:5px 10px;font-size:12.6px;">
+            <strong>關鍵發現：</strong>儘管 P2–P5 規格完全相同，但越靠翼尖弦長越窄、<strong>樞軸長度越短</strong>，所需防渦動支撐剛度反而越高（1,239 &rarr; 1,900 kNm/rad），與 Houbolt–Reed 經典結論一致。
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>08 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 9: Optimization Convergence & Reassessment — Fig. 6
+           ========================================================= -->
+      <section class="slide" data-title="最佳化收斂歷程與重估驗證 (Fig. 6)" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 5.3 — Convergence &amp; Reassessment (Fig. 6)</div>
+            <h2 class="slide-title">最佳化收斂歷程與全耦合重估驗證 (Fig. 6)</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:10px;">
+          <div class="grid-2" style="flex:1;min-height:0;gap:18px;">
+            <div class="col" style="gap:4px;">
+              <svg id="svgFig6a" viewBox="0 0 540 370" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption"><strong>(a)</strong> Normalized wing mass vs. Iteration（Case 2 最終僅增重約 2%）</div>
+            </div>
+            <div class="col" style="gap:4px;">
+              <svg id="svgFig6b" viewBox="0 0 540 370" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption"><strong>(b)</strong> Maximum <span class="m"><span class="op">Re</span>(&lambda;)</span> vs. Iteration（黑三角線顯示 Case 1 經耦合重估後嚴重失穩）</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="flex:0 0 auto;gap:18px;">
+            <div class="box green" style="font-size:13.2px;padding:7px 11px;">
+              <strong>1. 極低重量代價：</strong>納入渦動顫振約束後，Case 2 在約 60–70 次 GCMMA 疊代平穩收斂，最終機翼質量僅比 Case 1 增加約 <strong>2%</strong>（0.363 vs. 0.355）。
+            </div>
+            <div class="box red" style="font-size:13.2px;padding:7px 11px;">
+              <strong>2. 揭露傳統設計盲點：</strong>Case 1 在自身簡化模型下 <span class="m"><span class="op">Re</span>(&lambda;) &le; 0</span>，但以全耦合模型重估（黑三角線）於第 12 步後即衝破零軸轉正，證實本文方法之必要性。
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>09 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 10: Thickness Difference & Polar Stiffness Tailoring — Figs. 8-9
+           ========================================================= -->
+      <section class="slide" data-title="結構厚度變化與複材勁度剪裁 (Figs. 8–9)" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 5.3 — Aeroelastic Tailoring Results (Figs. 8 &amp; 9)</div>
+            <h2 class="slide-title">結構厚度變化與複材勁度極座標剪裁 (Figs. 8–9)</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:7px;">
+          <div style="display:grid;grid-template-columns:1fr 1.35fr;gap:16px;flex:1;min-height:0;">
+            <div class="col" style="gap:3px;">
+              <svg id="svgFig8" viewBox="0 0 490 385" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption">Fig. 8. Thickness difference (%) of Case 2 vs. Case 1（前後主梁顯著增厚）</div>
+            </div>
+            <div class="col" style="gap:3px;">
+              <svg id="svgFig9" viewBox="0 0 680 385" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption">Fig. 9. Membrane &amp; bending stiffness polar plots（Blue: Case 1, Red: Case 2）</div>
+            </div>
+          </div>
+
+          <div class="box" style="flex-shrink:0;padding:6px 12px;font-size:13px;">
+            <strong>複材氣彈剪裁機制：</strong>兩案例皆藉由前緣加厚誘導有利之<strong>洗出效應 (Wash-out)</strong> 以減載；納入渦動約束後，Case 2 不僅大幅加厚全展向<strong>前後主梁 (+10% 至 +30%)</strong> 與局部內側蒙皮，同時由 Fig. 9 藍紅主軸偏移可見，最佳化亦同步調整纖維鋪層方向以改變彎扭耦合特性。
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>10 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 11: Rigid vs Flexible Mounts Instability Comparison — Tables 8-10
+           ========================================================= -->
+      <section class="slide" data-title="剛性與彈性支撐失穩比較 (Tables 8–10)" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 5.3 — Instability Comparison (Tables 8–10)</div>
+            <h2 class="slide-title">剛性與彈性支撐氣彈失穩綜合比較 (Tables 8–10)</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:11px;">
+          <div class="box" style="padding:6px 12px;font-size:13.2px;">
+            <strong>自然頻率變化 (Tables 8–9)：</strong>引入彈性支撐後，機翼低階自然頻率微幅上升（如 Case 1 第 2 階由 2.43 &rarr; 4.22 Hz），同時插入 P1–P5 逆向／順向渦動模態並與機翼高度交錯耦合。
+          </div>
+
+          <table class="bt" style="font-size:14.5px;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="width:24%;padding:8px 10px;">失穩評估指標 (Table 10)</th>
+                <th colspan="2" class="c" style="border-bottom:0.8px solid var(--navy);padding:6px;">剛性支撐 (Rigid mounts)</th>
+                <th colspan="2" class="c" style="border-bottom:0.8px solid var(--navy);padding:6px;">彈性支撐 (Flexible mounts)</th>
+              </tr>
+              <tr>
+                <th class="c" style="padding:6px;">Case 1</th>
+                <th class="c" style="padding:6px;">Case 2</th>
+                <th class="c" style="padding:6px;">Case 1</th>
+                <th class="c" style="padding:6px;">Case 2</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="c-navy" style="padding:8px 10px;">失穩型態 (Type)</td>
+                <td class="c">Wing flutter</td>
+                <td class="c">Wing flutter</td>
+                <td class="c c-red" style="background:var(--crimson-bg);">Whirl flutter</td>
+                <td class="c c-navy" style="background:var(--blue-bg);">Wing flutter</td>
+              </tr>
+              <tr>
+                <td class="c-navy" style="padding:8px 10px;">臨界失穩風速 <span class="m"><i>V</i><sub>ins</sub></span> [m/s]</td>
+                <td class="c">277</td>
+                <td class="c">241</td>
+                <td class="c c-red" style="background:var(--crimson-bg);font-size:17px;">38</td>
+                <td class="c c-navy" style="background:var(--blue-bg);font-size:17px;">239</td>
+              </tr>
+              <tr>
+                <td class="c-navy" style="padding:8px 10px;">失穩頻率 [Hz]</td>
+                <td class="c">2.48</td>
+                <td class="c">2.69</td>
+                <td class="c c-red" style="background:var(--crimson-bg);">25.39</td>
+                <td class="c c-navy" style="background:var(--blue-bg);">8.44</td>
+              </tr>
+              <tr>
+                <td class="c-navy" style="padding:8px 10px;">安全係數 <span class="m"><i>s</i></span> [-]</td>
+                <td class="c c-green">1.25</td>
+                <td class="c c-green">1.09</td>
+                <td class="c c-red" style="background:var(--crimson-bg);font-size:17px;">0.17 (UNSAFE)</td>
+                <td class="c c-green" style="background:var(--blue-bg);font-size:17px;">1.08 (SAFE)</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="grid-3" style="flex:1;align-items:stretch;">
+            <div class="box red" style="display:flex;flex-direction:column;justify-content:center;gap:4px;">
+              <strong>Case 1 彈性支撐崩潰</strong>
+              <span>失穩風速由 277 m/s 暴跌至 <strong>38 m/s</strong> (<span class="m"><i>s</i> = 0.17</span>)；頻率 <strong>25.39 Hz</strong> 精準對應翼尖 <strong>P5 逆向渦動模態 (25.40 Hz)</strong>。</span>
+            </div>
+            <div class="box blue" style="display:flex;flex-direction:column;justify-content:center;gap:4px;">
+              <strong>Case 2 成功壓制渦動</strong>
+              <span>僅增重 2% 即消除 P5 渦動失穩，改由 <strong>3rd wing mode (8.36 &rarr; 8.44 Hz)</strong> 主導，臨界風速達 <strong>239 m/s</strong> (<span class="m"><i>s</i> = 1.08</span>)。</span>
+            </div>
+            <div class="box" style="display:flex;flex-direction:column;justify-content:center;gap:4px;">
+              <strong>彈性支撐共通規律</strong>
+              <span>相較剛性集中質量假設，引入彈性螺旋槳支撐自由度<strong>必然降低系統整體臨界顫振風速</strong>。</span>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>11 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 12: Mounting Stiffness Sensitivity & 3D Mode Shapes — Figs. 10-11
+           ========================================================= -->
+      <section class="slide" data-title="支撐勁度敏感度與 3D 振型轉移 (Figs. 10–11)" data-time="2 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 5.4 — Parametric Study &amp; 3D Mode Shapes (Figs. 10 &amp; 11)</div>
+            <h2 class="slide-title">支撐勁度敏感度分析與 3D 顫振振型轉移 (Figs. 10–11)</h2>
+          </div>
+        </div>
+        <div class="slide-body" style="gap:6px;">
+          <div class="grid-2" style="flex:1;min-height:0;gap:16px;">
+            <div class="col" style="gap:4px;">
+              <svg id="svgFig10a" viewBox="0 0 520 225" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption">Fig. 10(a) Case 1 提高頻率：P1–5 (+40%) 或 P2 (+70%) 可回穩至 <span class="m"><i>s</i> &gt; 1</span></div>
+              <svg id="svgFig10b" viewBox="0 0 520 225" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption">Fig. 10(b) Case 2 降低頻率：P1–5 同步軟化使 <span class="m"><i>s</i></span> 近線性跌至 0.12</div>
+            </div>
+
+            <div class="col" style="gap:4px;">
+              <svg id="svgFig11a" viewBox="0 0 520 225" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption">Fig. 11(a) Case 2 原始 P1 (<span class="m"><i>f</i> = 5 Hz</span>)：螺旋槳偏轉微弱，呈<strong>機翼顫振</strong></div>
+              <svg id="svgFig11b" viewBox="0 0 520 225" width="100%" style="flex:1;background:#FFFFFF;border:1px solid var(--line);"></svg>
+              <div class="caption">Fig. 11(b) P1 降頻 80% (<span class="m"><i>f</i> = 1 Hz</span>)：P1 劇烈偏轉，轉移為<strong>渦動顫振</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>12 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 13: Cross-Disciplinary Comparison to Bridge Wind Engineering
+           ========================================================= -->
+      <section class="slide" data-title="航空氣彈與橋梁風工程跨領域對照" data-time="1.5 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Cross-Disciplinary Perspective — Bridge Wind Engineering</div>
+            <h2 class="slide-title">航空氣彈力學與大跨徑橋梁風工程跨領域對照</h2>
+          </div>
+        </div>
+        <div class="slide-body">
+          <table class="bt" style="font-size:13.4px;">
+            <thead>
+              <tr>
+                <th style="width:19%;">對照構面</th>
+                <th style="width:40.5%;">航空氣彈最佳化（Wang et al., 2025）</th>
+                <th style="width:40.5%;">大跨徑橋梁風工程（懸索橋／斜張橋）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="c-navy">1. 柔性細長主體</td>
+                <td>大展弦比複材機翼 (<span class="m"><i>AR</i> = 11.08</span>)，低頻柔性且具幾何非線性變形。</td>
+                <td>大跨徑細長鋼箱梁主橋（如淡江大橋、懸索橋），高柔度且易受風激發振動。</td>
+              </tr>
+              <tr>
+                <td class="c-navy">2. 經典彎扭顫振</td>
+                <td>機翼垂向沉浮 <span class="m"><i>h</i></span> 與扭轉 <span class="m">&alpha;</span> 之二自由度耦合彎扭顫振。</td>
+                <td>橋面斷面豎向彎曲 <span class="m"><i>h</i></span> 與扭轉 <span class="m">&alpha;</span> 之經典二自由度彎扭顫振。</td>
+              </tr>
+              <tr>
+                <td class="c-navy">3. 非定常氣動力</td>
+                <td>機翼 UVLM + Houbolt–Reed 螺旋槳 <strong>16 個氣動導數</strong>線性化矩陣。</td>
+                <td>風洞試驗識別 <strong>Scanlan 顫振導數</strong> (<span class="m"><i>H</i><sub>1</sub><sup>*</sup>–<i>H</i><sub>4</sub><sup>*</sup>, <i>A</i><sub>1</sub><sup>*</sup>–<i>A</i><sub>4</sub><sup>*</sup></span>) 併入阻尼與勁度矩陣。</td>
+              </tr>
+              <tr>
+                <td class="c-navy">4. 次系統耦合效應</td>
+                <td>彈性支撐螺旋槳 (<span class="m">&theta;, &psi;</span>) 與陀螺效應；僅計集中質量會漏掉局部失穩。</td>
+                <td>斜張拉索、橋塔、風屏障與 <strong>TMD 阻尼器</strong>與主梁耦合，須全橋建模檢核。</td>
+              </tr>
+              <tr>
+                <td class="c-navy">5. 穩定判準方法</td>
+                <td>狀態矩陣 <span class="m"><span class="overhat">A</span><sub>ss</sub></span> 複數特徵值 <span class="m"><span class="op">Re</span>(&lambda;) &gt; 0</span> 判別失穩，安全係數 <span class="m"><i>s</i> &ge; 1</span>。</td>
+                <td>全橋多模態複數特徵值法 / p–k 法追蹤總阻尼比，檢核臨界風速 <span class="m"><i>V</i><sub>cr</sub></span>。</td>
+              </tr>
+              <tr>
+                <td class="c-navy">6. 最佳化抗風策略</td>
+                <td>複材<strong>氣彈剪裁</strong>（鋪層角度與洗出效應），僅增重 2% 化解 38 m/s 失穩。</td>
+                <td>斷面氣動外形優化（風嘴、導流板、中央開槽箱梁）與扭彎剛度比配置。</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="box green" style="margin-top:auto;font-size:13.5px;">
+            <strong>課程啟示：</strong>本文以「全耦合狀態空間 + 解析特徵值靈敏度」進行結構最佳化，並量化局部支撐勁度誘發之模態轉移，可為超大跨徑橋梁之「氣動斷面–主梁剛度–支承與阻尼器」整合抗風設計提供高效數值思維。
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>13 / 14</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 14: Conclusions & Future Work
+           ========================================================= -->
+      <section class="slide" data-title="結論與未來展望 (Q&A)" data-time="1 min">
+        <div class="slide-head">
+          <div>
+            <div class="sec-tag">Section 6 — Conclusions &amp; Future Work</div>
+            <h2 class="slide-title">結論、研究限制與未來展望</h2>
+          </div>
+        </div>
+        <div class="slide-body">
+          <div class="grid-55-45">
+            <div class="col">
+              <div class="subhead">四大核心結論</div>
+              <ul class="blist">
+                <li><strong>全耦合架構與解析靈敏度：</strong>成功將 Houbolt–Reed 渦動模型整合至 PROTEUS 狀態空間架構，並推導解析靈敏度驅動 1,080 設計變數高效收斂。</li>
+                <li><strong>增重 2% 化解災難性失穩：</strong>GENESIS 案例中，納入渦動約束僅增重約 <strong>2%</strong>，卻將彈性支撐臨界風速由危險之 <strong>38 m/s (<span class="m"><i>s</i> = 0.17</span>)</strong> 推升至安全之 <strong>239 m/s (<span class="m"><i>s</i> = 1.08</span>)</strong>。</li>
+                <li><strong>彈性支撐降低顫振風速：</strong>相較剛性集中質量假設，納入彈性支撐自由度會導致系統臨界顫振風速下降，不可忽略。</li>
+                <li><strong>支撐勁度高度敏感：</strong>任一引擎支撐軟化皆會降低安全係數，並可能誘發機翼顫振轉移為局部螺旋槳渦動顫振。</li>
+              </ul>
+            </div>
+
+            <div class="col">
+              <div class="subhead">研究限制與未來展望</div>
+              <ul class="blist">
+                <li><strong>動態載荷擴充：</strong>目前僅考慮三個靜力載荷工況，未來應納入動態陣風載荷 (Dynamic gust loads)。</li>
+                <li><strong>氣動干擾與推進載荷：</strong>模型暫未計入螺旋槳滑流對機翼之氣動干擾，亦未計入推力與扭矩載荷（導致目前最佳化厚度略偏保守低估）。</li>
+                <li><strong>聯合最佳化與基準驗證：</strong>未來應將引擎架支撐勁度、阻尼與樞軸長度納入設計變數進行聯合最佳化，並透過 NASTRAN 基準模型交叉驗證與建立自動模態分類功能。</li>
+              </ul>
+            </div>
+          </div>
+
+          <div style="margin-top:auto;border-top:2px solid var(--navy);padding-top:16px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:21px;font-weight:700;color:var(--navy);">感謝聆聽，敬請指教 &nbsp;|&nbsp; Q &amp; A</div>
+              <div style="font-size:13.5px;color:var(--muted);margin-top:3px;">報告人：蔡亞澤（淡江大學土木工程學系 結構組）&nbsp;|&nbsp; 橋梁風工程 期末報告</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn" onclick="goToSlide(0)">回到首頁</button>
+              <button class="btn" onclick="toggleOverview(true)">簡報總覽 (G)</button>
+            </div>
+          </div>
+        </div>
+        <div class="slide-foot">
+          <span>橋梁風工程 期末報告 | 蔡亞澤（淡江大學土木系結構組）</span>
+          <span>Wang et al., Aerospace Science and Technology 157 (2025) 109813</span>
+          <span>14 / 14</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== SPEAKER NOTES DRAWER ==================== -->
+  <aside class="notes-panel" id="notesPanel">
+    <div class="notes-hd">
+      <span id="notesTitle">講者備忘</span>
+      <button style="background:none;border:none;color:#FFFFFF;font-size:15px;cursor:pointer;" onclick="toggleNotes(false)">&times;</button>
+    </div>
+    <div class="notes-bd" id="notesBody"></div>
+  </aside>
+
+  <!-- ==================== OVERVIEW GRID MODAL ==================== -->
+  <div class="ov-modal" id="ovModal">
+    <div class="ov-card">
+      <div class="ov-hd">
+        <strong style="font-size:14px;color:var(--navy);">簡報總覽（14 頁）</strong>
+        <button class="btn" onclick="toggleOverview(false)">關閉 (Esc)</button>
+      </div>
+      <div class="ov-grid" id="ovGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. Concise 20-Minute Speaker Notes (All 14 Slides)
+       ========================================================================= */
+    const speakerNotes = [
+      `[0.5 min] 各位老師、同學大家好，我是土木系結構組蔡亞澤。今天導讀 2025 年 Aerospace Science and Technology 由 TU Delft 團隊發表的論文：考量螺旋槳渦動顫振效應之電動飛機機翼初步氣彈最佳化。雖然對象是電動飛機，但其全耦合特徵值穩定分析與氣彈最佳化架構與大跨徑橋梁抗風高度相通。`,
+      `[0.5 min] 本次報告分為五大單元：研究背景與渦動顫振物理、全耦合狀態空間與解析靈敏度、最佳化設定與孤立邊界、最佳化結果與失穩比較，最後討論支撐敏感度、橋梁風工程跨領域對照與結論。`,
+      `[1.5 min] 電動飛機採分散式電力推進 (DEP) 搭配大展弦比柔性機翼 (AR=11.08)，同時面臨經典機翼彎扭顫振與彈性支撐螺旋槳渦動顫振。右側表比較既有三類文獻：集中質量法無法抓渦動、多體動力學計算太貴、解析模型僅分析既有機翼。本文擴展 TU Delft PROTEUS，首度將渦動顫振納入複材機翼尺寸最佳化。`,
+      `[1.5 min] 渦動顫振源自轉子陀螺效應耦合俯仰 θ 與偏航 ψ，誘發非定常氣動力矩導致發散螺旋進動。剛性葉片下僅低頻逆向渦動會失穩。透過上方控制列可即時切換逆向／順向渦動與穩定／臨界／發散狀態，對照前視 4 葉螺旋槳逆時針自轉與 Fig. 5 相平面、時程波形。`,
+      `[2.0 min] Fig. 1 展示耦合幾何模型：左側 3D 機翼以梁軸節點離散，耦合沉浮 h 與扭轉 α；右側斷面將吊艙簡化為無質量剛桿，透過俯仰彈簧 K_θ、偏航彈簧 K_ψ 連接至彈性軸 EA，標示樞軸長度 e_θ, e_ψ。本文直接採用 FEM 梁節點自由度作為廣義座標，方便與有限元素架構對接。`,
+      `[2.0 min] 本頁濃縮狀態空間推導與解析靈敏度：先將 PROTEUS 機翼 (Eq. 5) 與 Houbolt–Reed 16 個氣動導數螺旋槳 (Eq. 8) 耦合為全耦合系統 (Eqs. 14, 21)，以 Re(λ) > 0 判別失穩（暫不計滑流干擾）。再透過左右特徵向量 (Eq. 22) 與隱式全導數 (Eq. 29) 求解析靈敏度，重複利用既有 PROTEUS 導數驅動 1,080 變數最佳化。`,
+      `[1.5 min] 案例採用歐盟 GENESIS 50 人座混合電動飛機 (Fig. 2)：半翼展含 1 具熱機 P1 與 4 具電動機 P2–P5，展長 24.57 m、AR 11.08。依 3 個靜力工況，安全係數 s ≥ 1 要求臨界風速 ≥ 221.4 m/s。右側以 GCMMA 最小化機翼質量，設計 Case 1（無渦動約束）與 Case 2（含全耦合約束）對照。`,
+      `[1.5 min] 透過孤立螺旋槳參數研究決定基準支撐參數 (Fig. 4 & Table 4)：左圖 P1 阻尼越大穩定區越廣；右圖 P2–P5 規格相同，但越靠翼尖弦長越窄、樞軸長度越短，穩定區反而縮小，因此翼尖 P5 需最高頻率 (32 Hz) 與剛度 (1,900 kNm/rad)。`,
+      `[1.5 min] Fig. 6 展示收斂歷程：左圖顯示納入渦動約束的 Case 2 僅比 Case 1 增重約 2%；右圖顯示 Case 1 在簡化模型下看似安全，但用全耦合模型重估（黑三角線）第 12 步後即轉正失穩，強有力證明本文方法之價值。`,
+      `[1.5 min] 這 2% 重量加在哪裡？由 Fig. 8 厚度差異圖可見，Case 2 全展向之前後主梁顯著增厚 (+10% 至 +30%)，且前緣局部加厚誘導洗出效應；由 Fig. 9 極座標勁度圖藍紅輪廓偏移可見，最佳化同時調整複材纖維鋪層方向進行氣彈剪裁。`,
+      `[1.5 min] Table 10 是全場核心數據：剛性支撐下兩案例皆安全 (277 / 241 m/s)；但換成真實彈性支撐後，Case 1 臨界風速暴跌至 38 m/s (s=0.17)，頻率 25.39 Hz 正好對應翼尖 P5 逆向渦動模態 (25.40 Hz)。反之 Case 2 僅增重 2% 即壓制渦動，臨界風速達 239 m/s (s=1.08)，改由第 3 階機翼模態主導。`,
+      `[2.0 min] Fig. 10 探討支撐勁度敏感度：左上圖顯示 Case 1 提高全體頻率 40% 或 P2 70% 可回穩；左下圖顯示 Case 2 只要任一引擎軟化即可能失穩，全體軟化呈近線性下滑。右側 Fig. 11 展示 P1 由 5 Hz 降頻至 1 Hz 後，3D 振型由機翼顫振徹底轉移為 P1 局部渦動顫振。`,
+      `[1.5 min] 回到橋梁風工程課程核心：航空氣彈正是大跨徑橋梁抗風理論源頭。機翼 h–α 顫振對應橋面彎扭顫振；Houbolt–Reed 16 個氣動導數對應橋梁 Scanlan 顫振導數；彈性螺旋槳耦合對應斜張索、橋塔與 TMD 耦合；狀態空間 Re(λ) > 0 對應全橋複數特徵值分析；氣彈剪裁對應斷面氣動外形與扭彎剛度優化。`,
+      `[1.0 min] 總結四大結論：成功建立全耦合最佳化框架、僅增重 2% 將彈性支撐風速由 38 推升至 239 m/s、彈性支撐必然降低顫振風速、支撐勁度高度敏感。未來可補齊動態陣風、滑流干擾、推力扭矩，並將支撐剛度納入聯合最佳化與 NASTRAN 驗證。感謝聆聽，敬請指教！`
+    ];
+
+    /* =========================================================================
+       2. SVG Helper Utilities (for Paper Figures Figs. 2, 4, 6, 8, 9, 10, 11)
+       ========================================================================= */
+    const NS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs = {}, parent = null) {
+      const node = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+    function txt(content, attrs = {}, parent = null) {
+      const node = el('text', attrs, parent);
+      node.textContent = content;
+      return node;
+    }
+
+    /* =========================================================================
+       3. Slide 4: High-DPI HTML5 <canvas> Interactive Whirl Flutter Simulator
+       ========================================================================= */
+    const sim = {
+      mode: 'BW',        // 'BW' (Backward, CW) | 'FW' (Forward, CCW)
+      sigma: 0.0,        // -0.60 to +0.60
+      speed: 1.0,        // 0.3 to 2.0
+      isPlaying: true,
+      t: 0,
+      rotorAngle: 0,
+      trail: [],
+      rafId: null,
+      lastTs: null,
+      cvFront: null, ctxFront: null, wF: 320, hF: 320,
+      cvPhase: null, ctxPhase: null, wP: 340, hP: 340,
+      cvTime: null,  ctxTime: null,  wT: 470, hT: 340
+    };
+
+    function resizeSimCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const setups = [
+        { cv: sim.cvFront, keyW: 'wF', keyH: 'hF', defW: 320, defH: 310 },
+        { cv: sim.cvPhase, keyW: 'wP', keyH: 'hP', defW: 340, defH: 335 },
+        { cv: sim.cvTime,  keyW: 'wT', keyH: 'hT', defW: 470, defH: 335 }
+      ];
+      setups.forEach(item => {
+        if (!item.cv) return;
+        const rect = item.cv.parentElement.getBoundingClientRect();
+        const w = Math.max(180, Math.round(rect.width > 10 ? rect.width : item.defW));
+        const h = Math.max(180, Math.round(rect.height > 10 ? rect.height : item.defH));
+        item.cv.width = Math.round(w * dpr);
+        item.cv.height = Math.round(h * dpr);
+        const ctx = item.cv.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sim[item.keyW] = w;
+        sim[item.keyH] = h;
+      });
+    }
+
+    function evalWhirl(t) {
+      const T_bw = 0.414;
+      const omega = sim.mode === 'BW' ? (2 * Math.PI / T_bw) : (2 * Math.PI / T_bw) * 1.4;
+      const baseAmp = sim.sigma < -0.02 ? 5.2 : (sim.sigma > 0.02 ? 1.4 : 4.65);
+      const effSigma = sim.sigma * 2.2;
+      const amp = baseAmp * Math.exp(effSigma * t);
+      const signTh = sim.mode === 'BW' ? 1 : -1;
+      const th = signTh * amp * Math.sin(omega * t);
+      const ps = amp * Math.cos(omega * t);
+      const vScale = (0.706 / 4.65) * (sim.mode === 'BW' ? 1 : 1.4);
+      const dth = signTh * amp * vScale * Math.cos(omega * t);
+      const dps = -amp * vScale * Math.sin(omega * t);
+      return { th, ps, dth, dps, amp };
+    }
+
+    function drawArrowHead(ctx, x, y, angle, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-size, -size * 0.48);
+      ctx.lineTo(-size, size * 0.48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSimFront(st) {
+      const ctx = sim.ctxFront;
+      if (!ctx) return;
+      const w = sim.wF, h = sim.hF;
+      const cx = w * 0.5, cy = h * 0.52;
+      const maxR = Math.min(w, h) * 0.34;
+      const scale = (maxR * 0.55) / 6.0;
+      const isBW = sim.mode === 'BW';
+      const accent = isBW ? '#B42318' : '#0F766E';
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Crosshairs & reference circle
+      ctx.save();
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(18, cy); ctx.lineTo(w - 18, cy);
+      ctx.moveTo(cx, 28); ctx.lineTo(cx, h - 18);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, maxR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Axis labels
+      ctx.fillStyle = '#64748B';
+      ctx.font = 'italic 11px "Cambria Math", serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('+θ', w - 16, cy - 5);
+      ctx.textAlign = 'left';
+      ctx.fillText('+ψ', cx + 5, 36);
+
+      // Fixed CCW Rotor Spin Ω indicator (top-left)
+      const arcR = maxR + 12;
+      ctx.save();
+      ctx.strokeStyle = '#1B365D';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, arcR, -Math.PI * 0.68, -Math.PI * 0.88, true);
+      ctx.stroke();
+      const ax1 = cx + arcR * Math.cos(-Math.PI * 0.88);
+      const ay1 = cy + arcR * Math.sin(-Math.PI * 0.88);
+      drawArrowHead(ctx, ax1, ay1, -Math.PI * 0.88 - Math.PI / 2, 8, '#1B365D');
+      ctx.fillStyle = '#1B365D';
+      ctx.font = 'bold 11.5px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Ω (逆時針自轉)', 12, 20);
+      ctx.restore();
+
+      // Dynamic Precession Direction Arc (top-right)
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
+      if (isBW) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, arcR, -Math.PI * 0.32, -Math.PI * 0.12, false);
+        ctx.stroke();
+        const ax2 = cx + arcR * Math.cos(-Math.PI * 0.12);
+        const ay2 = cy + arcR * Math.sin(-Math.PI * 0.12);
+        drawArrowHead(ctx, ax2, ay2, -Math.PI * 0.12 + Math.PI / 2, 8, accent);
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx, cy, arcR, -Math.PI * 0.12, -Math.PI * 0.32, true);
+        ctx.stroke();
+        const ax2 = cx + arcR * Math.cos(-Math.PI * 0.32);
+        const ay2 = cy + arcR * Math.sin(-Math.PI * 0.32);
+        drawArrowHead(ctx, ax2, ay2, -Math.PI * 0.32 - Math.PI / 2, 8, accent);
+      }
+      ctx.fillStyle = accent;
+      ctx.font = 'bold 11.5px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(isBW ? '進動 (順時針 BW)' : '進動 (逆時針 FW)', w - 12, 20);
+      ctx.restore();
+
+      // Fading Precession Trail
+      const tr = sim.trail;
+      if (tr.length > 1) {
+        for (let i = 1; i < tr.length; i++) {
+          const alpha = (i / tr.length) * 0.85;
+          ctx.strokeStyle = isBW ? `rgba(180,35,24,${alpha.toFixed(2)})` : `rgba(15,118,110,${alpha.toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cx + tr[i - 1].th * scale, cy - tr[i - 1].ps * scale);
+          ctx.lineTo(cx + tr[i].th * scale, cy - tr[i].ps * scale);
+          ctx.stroke();
+        }
+      }
+
+      // Current Hub Position
+      const thC = Math.max(-6, Math.min(6, st.th));
+      const psC = Math.max(-6, Math.min(6, st.ps));
+      const hx = cx + thC * scale;
+      const hy = cy - psC * scale;
+
+      // Center-to-Hub Displacement Vector
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(hx, hy);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4-Blade Propeller (strictly CCW rotation)
+      const bladeLen = maxR * 0.78;
+      ctx.save();
+      ctx.translate(hx, hy);
+      // Subtle perspective tilt
+      ctx.scale(Math.max(0.84, 1 - Math.abs(thC) * 0.022), Math.max(0.84, 1 - Math.abs(psC) * 0.022));
+      ctx.rotate(-sim.rotorAngle); // Negative angle = Counter-Clockwise
+      for (let b = 0; b < 4; b++) {
+        ctx.save();
+        ctx.rotate((b * Math.PI) / 2);
+        ctx.fillStyle = 'rgba(51, 65, 85, 0.86)';
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.bezierCurveTo(6, -bladeLen * 0.35, 7, -bladeLen * 0.78, 1.5, -bladeLen);
+        ctx.quadraticCurveTo(-1, -bladeLen - 3, -3.5, -bladeLen * 0.94);
+        ctx.bezierCurveTo(-6, -bladeLen * 0.72, -5, -bladeLen * 0.32, 0, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Hub spinner
+      ctx.fillStyle = '#1B365D';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSimPhase(st) {
+      const ctx = sim.ctxPhase;
+      if (!ctx) return;
+      const w = sim.wP, h = sim.hP;
+      const padL = 48, padR = 16, padT = 16, padB = 38;
+      const sz = Math.min(w - padL - padR, h - padT - padB);
+      const x0 = padL + ((w - padL - padR) - sz) * 0.5;
+      const y0 = padT + ((h - padT - padB) - sz) * 0.5;
+      const sx = v => x0 + ((v + 6) / 12) * sz;
+      const sy = v => y0 + ((6 - v) / 12) * sz;
+      const isBW = sim.mode === 'BW';
+      const accent = isBW ? '#B42318' : '#0F766E';
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      [-3, 0, 3].forEach(v => {
+        ctx.beginPath(); ctx.moveTo(sx(v), y0); ctx.lineTo(sx(v), y0 + sz); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0, sy(v)); ctx.lineTo(x0 + sz, sy(v)); ctx.stroke();
+      });
+
+      // Reference circle (Fig. 5a, A=4.65)
+      ctx.save();
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.1;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(sx(0), sy(0), (4.65 / 6) * (sz / 2), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Frame
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(x0, y0, sz, sz);
+
+      // Accumulated Phase Trail
+      const tr = sim.trail;
+      if (tr.length > 1) {
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(sx(tr[0].th), sy(tr[0].ps));
+        for (let i = 1; i < tr.length; i++) {
+          ctx.lineTo(sx(tr[i].th), sy(tr[i].ps));
+        }
+        ctx.stroke();
+
+        // Direction arrow on latest segment
+        const last = tr[tr.length - 1];
+        const prev = tr[Math.max(0, tr.length - 4)];
+        const dx = sx(last.th) - sx(prev.th);
+        const dy = sy(last.ps) - sy(prev.ps);
+        if (Math.hypot(dx, dy) > 1) {
+          drawArrowHead(ctx, sx(last.th), sy(last.ps), Math.atan2(dy, dx), 8, accent);
+        }
+      }
+
+      // Current Dot
+      const thC = Math.max(-6, Math.min(6, st.th));
+      const psC = Math.max(-6, Math.min(6, st.ps));
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(sx(thC), sy(psC), 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Ticks & Labels
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '10.5px sans-serif';
+      [-6, -3, 0, 3, 6].forEach(v => {
+        ctx.textAlign = 'center';
+        ctx.fillText(String(v), sx(v), y0 + sz + 14);
+        ctx.textAlign = 'right';
+        ctx.fillText(String(v), x0 - 6, sy(v) + 3.5);
+      });
+
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Pitch displacement θ [10⁻² rad]', x0 + sz / 2, h - 6);
+      ctx.save();
+      ctx.translate(14, y0 + sz / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Yaw displacement ψ [10⁻² rad]', 0, 0);
+      ctx.restore();
+    }
+
+    function drawSimTime() {
+      const ctx = sim.ctxTime;
+      if (!ctx) return;
+      const w = sim.wT, h = sim.hT;
+      const x0 = 46, x1 = w - 46, y0 = 16, y1 = h - 38;
+      const pw = x1 - x0, ph = y1 - y0;
+      const sx = t => x0 + (t / 0.5) * pw;
+      const syD = v => y0 + ((6 - Math.max(-6, Math.min(6, v))) / 12) * ph;
+      const syV = v => y0 + ((1 - Math.max(-1, Math.min(1, v))) / 2) * ph;
+      const isBW = sim.mode === 'BW';
+      const accent = isBW ? '#B42318' : '#0F766E';
+      const accentLight = isBW ? '#DC2626' : '#14B8A6';
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      [0.1, 0.2, 0.3, 0.4].forEach(t => {
+        ctx.beginPath(); ctx.moveTo(sx(t), y0); ctx.lineTo(sx(t), y1); ctx.stroke();
+      });
+      [-3, 0, 3].forEach(v => {
+        ctx.beginPath(); ctx.moveTo(x0, syD(v)); ctx.lineTo(x1, syD(v)); ctx.stroke();
+      });
+
+      // Plot 4 waveforms over [0, 0.5] s
+      const N = 120;
+      const curves = [
+        { fn: st => syD(st.th),  col: accent,      w: 1.9, dash: [] },
+        { fn: st => syD(st.ps),  col: accentLight, w: 1.6, dash: [6, 4] },
+        { fn: st => syV(st.dth), col: '#0F172A',   w: 1.5, dash: [] },
+        { fn: st => syV(st.dps), col: '#0F172A',   w: 1.3, dash: [5, 3] }
+      ];
+      curves.forEach(c => {
+        ctx.save();
+        ctx.strokeStyle = c.col;
+        ctx.lineWidth = c.w;
+        ctx.setLineDash(c.dash);
+        ctx.beginPath();
+        for (let i = 0; i <= N; i++) {
+          const t = (i / N) * 0.5;
+          const st = evalWhirl(t);
+          const px = sx(t), py = c.fn(st);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Scan cursor at current time (wrapped to [0, 0.5])
+      const tCur = sim.t % 0.5;
+      const stCur = evalWhirl(tCur);
+      const cx = sx(tCur);
+      ctx.save();
+      ctx.strokeStyle = '#1B365D';
+      ctx.lineWidth = 1.3;
+      ctx.setLineDash([3, 2]);
+      ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx, y1); ctx.stroke();
+      ctx.restore();
+
+      // Current dots on θ and ψ
+      ctx.fillStyle = accent;
+      ctx.beginPath(); ctx.arc(cx, syD(stCur.th), 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = accentLight;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(cx, syD(stCur.ps), 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+      // Frame
+      ctx.strokeStyle = '#0F172A';
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(x0, y0, pw, ph);
+
+      // Legend box (top-right)
+      const lx = x1 - 172, ly = y0 + 6;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 0.8;
+      ctx.fillRect(lx, ly, 166, 22);
+      ctx.strokeRect(lx, ly, 166, 22);
+      const legItems = [
+        { dx: 8,   col: accent,      dash: [],     lbl: 'θ' },
+        { dx: 48,  col: accentLight, dash: [4, 2], lbl: 'ψ' },
+        { dx: 88,  col: '#0F172A',   dash: [],     lbl: 'θ̇' },
+        { dx: 128, col: '#0F172A',   dash: [4, 2], lbl: 'ψ̇' }
+      ];
+      legItems.forEach(it => {
+        ctx.save();
+        ctx.strokeStyle = it.col;
+        ctx.lineWidth = 1.7;
+        ctx.setLineDash(it.dash);
+        ctx.beginPath(); ctx.moveTo(lx + it.dx, ly + 11); ctx.lineTo(lx + it.dx + 14, ly + 11); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'italic 11.5px "Cambria Math", serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(it.lbl, lx + it.dx + 18, ly + 15);
+      });
+
+      // Ticks & Labels
+      ctx.font = '10.5px sans-serif';
+      [0, 0.1, 0.2, 0.3, 0.4, 0.5].forEach(t => {
+        ctx.fillStyle = '#0F172A';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(t), sx(t), y1 + 14);
+      });
+      [-6, -3, 0, 3, 6].forEach(v => {
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'right';
+        ctx.fillText(String(v), x0 - 6, syD(v) + 3.5);
+      });
+      [-1, -0.5, 0, 0.5, 1].forEach(v => {
+        ctx.fillStyle = '#0F172A';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(v), x1 + 6, syV(v) + 3.5);
+      });
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Time t [s]', x0 + pw / 2, h - 6);
+      ctx.save();
+      ctx.fillStyle = accent;
+      ctx.translate(13, y0 + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('θ, ψ [10⁻² rad]', 0, 0);
+      ctx.restore();
+      ctx.save();
+      ctx.fillStyle = '#0F172A';
+      ctx.translate(w - 11, y0 + ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('θ̇, ψ̇ [rad/s]', 0, 0);
+      ctx.restore();
+    }
+
+    function renderSimAll() {
+      const st = evalWhirl(sim.t);
+      const thC = Math.max(-5.95, Math.min(5.95, st.th));
+      const psC = Math.max(-5.95, Math.min(5.95, st.ps));
+      sim.trail.push({ th: thC, ps: psC });
+      if (sim.trail.length > 220) sim.trail.shift();
+
+      drawSimFront(st);
+      drawSimPhase(st);
+      drawSimTime();
+
+      const telAmp = document.getElementById('telAmp');
+      if (telAmp) telAmp.innerHTML = `${st.amp.toFixed(2)} &times;10<sup>&minus;2</sup>`;
+    }
+
+    function simLoop(ts) {
+      if (!sim.isPlaying || cur !== 3) {
+        sim.rafId = null;
+        return;
+      }
+      if (sim.lastTs !== null) {
+        const dt = Math.min(0.05, (ts - sim.lastTs) / 1000);
+        sim.t += dt * 0.28 * sim.speed;
+        sim.rotorAngle += dt * 6.5 * sim.speed;
+        const st = evalWhirl(sim.t);
+        if ((sim.sigma > 0.04 && st.amp > 5.85) || (sim.sigma < -0.04 && st.amp < 0.28) || sim.t > 12) {
+          sim.t = 0;
+          sim.trail = [];
+        }
+        renderSimAll();
+      }
+      sim.lastTs = ts;
+      sim.rafId = requestAnimationFrame(simLoop);
+    }
+
+    function startSimLoop() {
+      if (sim.rafId === null && sim.isPlaying && cur === 3) {
+        resizeSimCanvases();
+        sim.lastTs = null;
+        sim.rafId = requestAnimationFrame(simLoop);
+      }
+    }
+
+    function stopSimLoop() {
+      if (sim.rafId !== null) {
+        cancelAnimationFrame(sim.rafId);
+        sim.rafId = null;
+      }
+    }
+
+    function initWhirlSimulator() {
+      sim.cvFront = document.getElementById('cvFront');
+      sim.ctxFront = sim.cvFront.getContext('2d');
+      sim.cvPhase = document.getElementById('cvPhase');
+      sim.ctxPhase = sim.cvPhase.getContext('2d');
+      sim.cvTime = document.getElementById('cvTime');
+      sim.ctxTime = sim.cvTime.getContext('2d');
+
+      const btnBW = document.getElementById('btnModeBW');
+      const btnFW = document.getElementById('btnModeFW');
+      const btnSt = document.getElementById('btnRegStable');
+      const btnCr = document.getElementById('btnRegCrit');
+      const btnDv = document.getElementById('btnRegDiv');
+      const sldSigma = document.getElementById('sldSigma');
+      const valSigma = document.getElementById('valSigma');
+      const sldSpeed = document.getElementById('sldSpeed');
+      const valSpeed = document.getElementById('valSpeed');
+      const btnPlay = document.getElementById('btnSimPlay');
+      const btnReset = document.getElementById('btnSimReset');
+
+      function syncSimUI() {
+        const isBW = sim.mode === 'BW';
+        const accent = isBW ? '#B42318' : '#0F766E';
+        btnBW.className = 'seg-btn' + (isBW ? ' act-bw' : '');
+        btnFW.className = 'seg-btn' + (!isBW ? ' act-fw' : '');
+
+        btnSt.className = 'seg-btn' + (sim.sigma < -0.05 ? ' act-navy' : '');
+        btnCr.className = 'seg-btn' + (Math.abs(sim.sigma) <= 0.05 ? ' act-navy' : '');
+        btnDv.className = 'seg-btn' + (sim.sigma > 0.05 ? ' act-navy' : '');
+
+        sldSigma.value = sim.sigma;
+        valSigma.textContent = (sim.sigma > 0 ? '+' : '') + sim.sigma.toFixed(2);
+        valSpeed.textContent = sim.speed.toFixed(1) + 'x';
+        btnPlay.textContent = sim.isPlaying ? '暫停' : '播放';
+
+        const telDir = document.getElementById('telDir');
+        const telState = document.getElementById('telState');
+        const noteBar = document.getElementById('simNoteBar');
+
+        telDir.textContent = isBW ? '順時針 (CW)' : '逆時針 (CCW)';
+        telDir.style.color = accent;
+
+        if (sim.sigma < -0.05) {
+          telState.textContent = '穩定收斂 (s>1)';
+          telState.style.color = '#166534';
+        } else if (sim.sigma > 0.05) {
+          telState.textContent = isBW ? '逆向發散 (s<1)' : '物理上順向穩定';
+          telState.style.color = isBW ? '#B42318' : '#0F766E';
+        } else {
+          telState.textContent = '臨界等幅 (s=1)';
+          telState.style.color = '#1B365D';
+        }
+
+        if (!isBW && sim.sigma > 0.05) {
+          noteBar.className = 'sim-note-bar warn-fw';
+          noteBar.innerHTML = '<strong>物理補充（順向渦動）：</strong>此處外擴螺旋僅供對照進動方向與較高頻率 (<span class="m">&omega;<sub>FW</sub> &gt; &omega;<sub>BW</sub></span>)；在剛性機翼與剛性葉片假設下，氣動阻尼對順向渦動始終為正，<strong>實際上僅逆向渦動模態會發散失穩</strong>。';
+        } else {
+          noteBar.className = 'sim-note-bar';
+          noteBar.innerHTML = '<strong>物理機制：</strong>旋轉轉子之<strong>陀螺效應</strong>耦合俯仰 (<span class="m">&theta;</span>) 與偏航 (<span class="m">&psi;</span>) 並分裂為低頻<strong>逆向渦動 (BW)</strong> 與高頻<strong>順向渦動 (FW)</strong>。於剛性機翼與剛性葉片假設下，<strong>僅逆向渦動會發散失穩</strong>（如論文 Fig. 5 熱機 P1 呈順時針進動，與逆時針自轉 <span class="m">&Omega;</span> 相反）。';
+        }
+      }
+
+      function resetSim() {
+        sim.t = 0;
+        sim.trail = [];
+        sim.lastTs = null;
+        renderSimAll();
+      }
+
+      btnBW.addEventListener('click', () => { sim.mode = 'BW'; syncSimUI(); resetSim(); });
+      btnFW.addEventListener('click', () => { sim.mode = 'FW'; syncSimUI(); resetSim(); });
+      btnSt.addEventListener('click', () => { sim.sigma = -0.25; syncSimUI(); resetSim(); });
+      btnCr.addEventListener('click', () => { sim.sigma = 0.0; syncSimUI(); resetSim(); });
+      btnDv.addEventListener('click', () => { sim.sigma = 0.25; syncSimUI(); resetSim(); });
+      sldSigma.addEventListener('input', e => { sim.sigma = parseFloat(e.target.value); syncSimUI(); resetSim(); });
+      sldSpeed.addEventListener('input', e => { sim.speed = parseFloat(e.target.value); valSpeed.textContent = sim.speed.toFixed(1) + 'x'; });
+      btnPlay.addEventListener('click', () => {
+        sim.isPlaying = !sim.isPlaying;
+        btnPlay.textContent = sim.isPlaying ? '暫停' : '播放';
+        if (sim.isPlaying && cur === 3) startSimLoop();
+        else stopSimLoop();
+      });
+      btnReset.addEventListener('click', resetSim);
+
+      syncSimUI();
+      resizeSimCanvases();
+      renderSimAll();
+    }
+
+    /* =========================================================================
+       4. Paper Figures Generators (Figs. 2, 4, 6, 8, 9, 10, 11)
+       ========================================================================= */
+
+    // --- FIG. 2 (Slide 7) ---
+    function buildFig2() {
+      const s2 = document.getElementById('svgFig2');
+      el('polygon', { points: '205,84 22,95 22,118 205,126', fill: '#64748B', stroke: '#334155', 'stroke-width': 1.2 }, s2);
+      el('polygon', { points: '255,84 438,95 438,118 255,126', fill: '#64748B', stroke: '#334155', 'stroke-width': 1.2 }, s2);
+      el('polygon', { points: '205,94 86,100 86,113 205,117', fill: '#BFDBFE', stroke: '#2B6CB0', 'stroke-width': 0.8 }, s2);
+      el('polygon', { points: '255,94 374,100 374,113 255,117', fill: '#BFDBFE', stroke: '#2B6CB0', 'stroke-width': 0.8 }, s2);
+      el('polygon', { points: '216,188 164,198 164,210 225,206 235,206 296,210 296,198 244,188', fill: '#64748B', stroke: '#334155', 'stroke-width': 1 }, s2);
+      el('path', { d: 'M230,10 C244,10 253,34 253,58 L253,174 C253,195 239,213 230,217 C221,213 207,195 207,174 L207,58 C207,34 216,10 230,10 Z', fill: '#F8FAFC', stroke: '#334155', 'stroke-width': 1.5 }, s2);
+      el('rect', { x: 213, y: 46, width: 34, height: 122, fill: '#FFFFFF', stroke: '#94A3B8', 'stroke-width': 0.8 }, s2);
+      for (let r = 0; r < 11; r++) {
+        const y = 52 + r * 10;
+        el('rect', { x: 215, y, width: 10, height: 6, fill: '#94A3B8', rx: 1 }, s2);
+        el('rect', { x: 235, y, width: 10, height: 6, fill: '#94A3B8', rx: 1 }, s2);
+      }
+      [
+        { x: 298, y: 69, w: 14, h: 20, rw: 22, col: '#FDBA74', str: '#C2410C', lbl: 'P1' },
+        { x: 342, y: 78, w: 9, h: 14, rw: 13, col: '#BBF7D0', str: '#166534', lbl: 'P2' },
+        { x: 374, y: 80, w: 9, h: 14, rw: 13, col: '#BBF7D0', str: '#166534', lbl: 'P3' },
+        { x: 406, y: 82, w: 9, h: 14, rw: 13, col: '#BBF7D0', str: '#166534', lbl: 'P4' },
+        { x: 436, y: 84, w: 9, h: 14, rw: 13, col: '#BBF7D0', str: '#166534', lbl: 'P5' }
+      ].forEach(p => {
+        el('rect', { x: p.x - p.w / 2, y: p.y, width: p.w, height: p.h, fill: p.col, stroke: p.str, 'stroke-width': 1.2 }, s2);
+        el('line', { x1: p.x - p.rw, y1: p.y, x2: p.x + p.rw, y2: p.y, stroke: '#1E293B', 'stroke-width': 2.2 }, s2);
+        txt(p.lbl, { x: p.x, y: p.y - 6, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 700, fill: p.str }, s2);
+        const lx = 460 - p.x;
+        el('rect', { x: lx - p.w / 2, y: p.y, width: p.w, height: p.h, fill: p.col, stroke: p.str, 'stroke-width': 1.2 }, s2);
+        el('line', { x1: lx - p.rw, y1: p.y, x2: lx + p.rw, y2: p.y, stroke: '#1E293B', 'stroke-width': 2.2 }, s2);
+      });
+    }
+
+    // --- FIG. 4(a) & 4(b) (Slide 8) ---
+    function buildFig4() {
+      const sa = document.getElementById('svgFig4a');
+      const x0 = 58, y0 = 16, w = 376, h = 210;
+      const sx = v => x0 + (v / 8) * w, sy = v => y0 + ((8 - v) / 8) * h;
+      for (let i = 1; i < 8; i++) {
+        el('line', { x1: sx(i), y1: y0, x2: sx(i), y2: y0 + h, stroke: '#E2E8F0', 'stroke-width': 0.9 }, sa);
+        el('line', { x1: x0, y1: sy(i), x2: x0 + w, y2: sy(i), stroke: '#E2E8F0', 'stroke-width': 0.9 }, sa);
+      }
+      el('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: '#0F172A', 'stroke-width': 1.2 }, sa);
+      const curvesA = [
+        { col: '#B42318', lbl: 'Damping 0.001', pts: [[1.4,8],[1.4,5.7],[2.5,5.66],[3.5,5.6],[4.2,5.5],[4.8,5.22],[5.3,4.7],[5.6,3.7],[5.7,1.4],[8,1.4]] },
+        { col: '#D97706', lbl: 'Damping 0.0025', pts: [[1.4,8],[1.4,5.68],[2.5,5.62],[3.5,5.52],[4.2,5.38],[4.8,5.05],[5.25,4.45],[5.55,3.3],[5.66,1.4],[8,1.4]] },
+        { col: '#2B6CB0', lbl: 'Damping 0.005', pts: [[1.4,8],[1.4,5.65],[2.5,5.55],[3.5,5.4],[4.2,5.2],[4.75,4.8],[5.15,4.15],[5.45,2.9],[5.62,1.4],[8,1.4]] },
+        { col: '#166534', lbl: 'Damping 0.0075', pts: [[1.4,8],[1.4,5.62],[2.5,5.48],[3.5,5.28],[4.2,5.02],[4.7,4.55],[5.1,3.8],[5.4,2.5],[5.58,1.4],[8,1.4]] },
+        { col: '#0F172A', lbl: 'Damping 0.01', pts: [[1.4,8],[1.4,5.6],[2.5,5.38],[3.5,5.12],[4.15,4.8],[4.65,4.25],[5.05,3.45],[5.35,2.2],[5.54,1.4],[8,1.4]] }
+      ];
+      curvesA.forEach(c => el('polyline', { points: c.pts.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' '), fill: 'none', stroke: c.col, 'stroke-width': 1.5 }, sa));
+      txt('Stable', { x: sx(5.8), y: sy(6.2), 'font-size': 13, 'font-weight': 700, fill: '#166534' }, sa);
+      txt('Unstable', { x: sx(2.2), y: sy(4.1), 'font-size': 13, 'font-weight': 700, fill: '#B42318' }, sa);
+      el('rect', { x: 68, y: 134, width: 120, height: 86, fill: '#FFFFFF', stroke: '#64748B', 'stroke-width': 0.8 }, sa);
+      curvesA.forEach((c, i) => {
+        const ly = 148 + i * 16;
+        el('line', { x1: 75, y1: ly, x2: 96, y2: ly, stroke: c.col, 'stroke-width': 1.6 }, sa);
+        txt(c.lbl, { x: 102, y: ly + 3.5, 'font-size': 10, fill: '#0F172A' }, sa);
+      });
+      for (let i = 0; i <= 8; i++) {
+        txt(String(i), { x: sx(i), y: y0 + h + 15, 'text-anchor': 'middle', 'font-size': 10.5 }, sa);
+        txt(String(i), { x: x0 - 7, y: sy(i) + 3.5, 'text-anchor': 'end', 'font-size': 10.5 }, sa);
+      }
+      txt('Uncoupled yaw frequency (Hz)', { x: x0 + w / 2, y: 263, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 600 }, sa);
+      txt('Uncoupled pitch frequency (Hz)', { x: 18, y: y0 + h / 2, transform: `rotate(-90 18 ${y0 + h / 2})`, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 600 }, sa);
+
+      const sb = document.getElementById('svgFig4b');
+      const sxb = v => x0 + (v / 50) * w, syb = v => y0 + ((50 - v) / 50) * h;
+      for (let i = 5; i < 50; i += 5) {
+        el('line', { x1: sxb(i), y1: y0, x2: sxb(i), y2: y0 + h, stroke: '#E2E8F0', 'stroke-width': 0.9 }, sb);
+        el('line', { x1: x0, y1: syb(i), x2: x0 + w, y2: syb(i), stroke: '#E2E8F0', 'stroke-width': 0.9 }, sb);
+      }
+      el('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: '#0F172A', 'stroke-width': 1.2 }, sb);
+      const curvesB = [
+        { col: '#0F172A', lbl: 'P2', pts: [[1.8,50],[1.8,15],[6,14.2],[10,12.8],[12.5,10.5],[14.2,6],[15,1.8],[50,1.8]] },
+        { col: '#2B6CB0', lbl: 'P3', pts: [[2.2,50],[2.2,22.5],[9,21],[15,18.2],[18.5,14.2],[21,8],[22.5,2.2],[50,2.2]] },
+        { col: '#B42318', lbl: 'P4', pts: [[2.8,50],[2.8,36.5],[12,33.5],[21,29.5],[28,23.5],[33,15],[36,2.8],[50,2.8]] },
+        { col: '#166534', lbl: 'P5', pts: [[3.0,50],[3.0,44.5],[14,41],[25,36],[33,29],[39,19],[44,3.0],[50,3.0]] }
+      ];
+      curvesB.forEach(c => el('polyline', { points: c.pts.map(p => `${sxb(p[0]).toFixed(1)},${syb(p[1]).toFixed(1)}`).join(' '), fill: 'none', stroke: c.col, 'stroke-width': 1.6 }, sb));
+      txt('Stable', { x: sxb(38), y: syb(38), 'font-size': 13, 'font-weight': 700, fill: '#166534' }, sb);
+      txt('Unstable', { x: sxb(3.5), y: syb(5.5), 'font-size': 13, 'font-weight': 700, fill: '#B42318' }, sb);
+      txt('Damping 0.005', { x: sxb(11), y: syb(26), 'font-size': 11, fill: '#334155' }, sb);
+      el('rect', { x: 244, y: 22, width: 184, height: 22, fill: '#FFFFFF', stroke: '#64748B', 'stroke-width': 0.8 }, sb);
+      curvesB.forEach((c, i) => {
+        const lx = 252 + i * 44;
+        el('line', { x1: lx, y1: 33, x2: lx + 14, y2: 33, stroke: c.col, 'stroke-width': 1.6 }, sb);
+        txt(c.lbl, { x: lx + 18, y: 37, 'font-size': 10.5 }, sb);
+      });
+      for (let i = 0; i <= 50; i += 10) {
+        txt(String(i), { x: sxb(i), y: y0 + h + 15, 'text-anchor': 'middle', 'font-size': 10.5 }, sb);
+        txt(String(i), { x: x0 - 7, y: syb(i) + 3.5, 'text-anchor': 'end', 'font-size': 10.5 }, sb);
+      }
+      txt('Uncoupled yaw frequency (Hz)', { x: x0 + w / 2, y: 263, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 600 }, sb);
+      txt('Uncoupled pitch frequency (Hz)', { x: 18, y: y0 + h / 2, transform: `rotate(-90 18 ${y0 + h / 2})`, 'text-anchor': 'middle', 'font-size': 11.5, 'font-weight': 600 }, sb);
+    }
+
+    // --- FIG. 6(a) & 6(b) Side-by-Side (Slide 9) ---
+    function buildFig6() {
+      const sa = document.getElementById('svgFig6a');
+      const x0 = 68, y0 = 20, w = 446, h = 294;
+      const sx = it => x0 + (it / 70) * w;
+      const sy1 = v => y0 + ((1.0 - v) / 0.7) * h;
+      for (let it = 10; it < 70; it += 10) el('line', { x1: sx(it), y1: y0, x2: sx(it), y2: y0 + h, stroke: '#E2E8F0' }, sa);
+      [0.4, 0.5, 0.6, 0.7, 0.8, 0.9].forEach(v => el('line', { x1: x0, y1: sy1(v), x2: x0 + w, y2: sy1(v), stroke: '#E2E8F0' }, sa));
+      el('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: '#0F172A', 'stroke-width': 1.2 }, sa);
+      const m1 = [[0,1],[3,0.68],[5,0.58],[10,0.46],[15,0.415],[20,0.39],[30,0.37],[45,0.36],[70,0.355]];
+      const m2 = [[0,1],[3,0.70],[5,0.60],[10,0.48],[15,0.43],[20,0.402],[30,0.38],[45,0.368],[70,0.363]];
+      el('polyline', { points: m1.map(p => `${sx(p[0])},${sy1(p[1])}`).join(' '), fill: 'none', stroke: '#2B6CB0', 'stroke-width': 2.2 }, sa);
+      el('polyline', { points: m2.map(p => `${sx(p[0])},${sy1(p[1])}`).join(' '), fill: 'none', stroke: '#B42318', 'stroke-width': 2.2, 'stroke-dasharray': '6,3' }, sa);
+      el('rect', { x: 376, y: 32, width: 126, height: 46, fill: '#FFFFFF', stroke: '#64748B', 'stroke-width': 0.8 }, sa);
+      el('line', { x1: 386, y1: 47, x2: 412, y2: 47, stroke: '#2B6CB0', 'stroke-width': 2.2 }, sa); txt('Case 1', { x: 420, y: 51, 'font-size': 12 }, sa);
+      el('line', { x1: 386, y1: 66, x2: 412, y2: 66, stroke: '#B42318', 'stroke-width': 2.2, 'stroke-dasharray': '6,3' }, sa); txt('Case 2', { x: 420, y: 70, 'font-size': 12 }, sa);
+      for (let it = 0; it <= 70; it += 10) txt(String(it), { x: sx(it), y: y0 + h + 17, 'text-anchor': 'middle', 'font-size': 11.5 }, sa);
+      [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].forEach(v => txt(v.toFixed(1), { x: x0 - 8, y: sy1(v) + 4, 'text-anchor': 'end', 'font-size': 11.5 }, sa));
+      txt('Iteration', { x: x0 + w / 2, y: 356, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600 }, sa);
+      txt('Normalized wing mass (-)', { x: 20, y: y0 + h / 2, transform: `rotate(-90 20 ${y0 + h / 2})`, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600 }, sa);
+
+      const sb = document.getElementById('svgFig6b');
+      const sy2 = v => y0 + ((0.04 - v) / 0.10) * h;
+      el('rect', { x: x0, y: y0, width: w, height: sy2(0) - y0, fill: '#FEF2F2', opacity: 0.8 }, sb);
+      for (let it = 10; it < 70; it += 10) el('line', { x1: sx(it), y1: y0, x2: sx(it), y2: y0 + h, stroke: '#E2E8F0' }, sb);
+      [-0.04, -0.02, 0, 0.02].forEach(v => el('line', { x1: x0, y1: sy2(v), x2: x0 + w, y2: sy2(v), stroke: v === 0 ? '#B42318' : '#E2E8F0', 'stroke-width': v === 0 ? 1.3 : 1, 'stroke-dasharray': v === 0 ? '5,3' : '' }, sb));
+      el('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: '#0F172A', 'stroke-width': 1.2 }, sb);
+
+      const r1 = [[0,-0.048],[5,-0.032],[12,-0.015],[25,-0.005],[45,-0.002],[70,-0.001]];
+      const r2 = [[0,-0.038],[5,-0.024],[12,-0.010],[25,-0.003],[45,-0.001],[70,-0.001]];
+      const rA = [[0,-0.038],[5,-0.016],[10,-0.002],[14,0.009],[20,0.020],[30,0.026],[40,0.029],[50,0.031],[60,0.032],[70,0.032]];
+      el('polyline', { points: r1.map(p => `${sx(p[0])},${sy2(p[1])}`).join(' '), fill: 'none', stroke: '#2B6CB0', 'stroke-width': 2 }, sb);
+      el('polyline', { points: r2.map(p => `${sx(p[0])},${sy2(p[1])}`).join(' '), fill: 'none', stroke: '#B42318', 'stroke-width': 2, 'stroke-dasharray': '6,3' }, sb);
+      el('polyline', { points: rA.map(p => `${sx(p[0])},${sy2(p[1])}`).join(' '), fill: 'none', stroke: '#0F172A', 'stroke-width': 1.8 }, sb);
+      rA.forEach(p => {
+        const cx = sx(p[0]), cy = sy2(p[1]);
+        el('polygon', { points: `${cx},${cy - 4.2} ${cx - 3.8},${cy + 3.2} ${cx + 3.8},${cy + 3.2}`, fill: '#0F172A' }, sb);
+      });
+      txt('Unstable (Re > 0)', { x: sx(54), y: sy2(0.035), 'font-size': 11, 'font-weight': 700, fill: '#B42318' }, sb);
+
+      el('rect', { x: 296, y: 238, width: 206, height: 64, fill: '#FFFFFF', stroke: '#64748B', 'stroke-width': 0.8 }, sb);
+      el('line', { x1: 306, y1: 253, x2: 330, y2: 253, stroke: '#2B6CB0', 'stroke-width': 2 }, sb); txt('Case 1', { x: 338, y: 257, 'font-size': 11.5 }, sb);
+      el('line', { x1: 306, y1: 271, x2: 330, y2: 271, stroke: '#B42318', 'stroke-width': 2, 'stroke-dasharray': '6,3' }, sb); txt('Case 2', { x: 338, y: 275, 'font-size': 11.5 }, sb);
+      el('line', { x1: 306, y1: 289, x2: 330, y2: 289, stroke: '#0F172A', 'stroke-width': 1.8 }, sb);
+      el('polygon', { points: '318,285 314.5,292 321.5,292', fill: '#0F172A' }, sb);
+      txt('Assess Case 1 design', { x: 338, y: 293, 'font-size': 11.5 }, sb);
+
+      for (let it = 0; it <= 70; it += 10) txt(String(it), { x: sx(it), y: y0 + h + 17, 'text-anchor': 'middle', 'font-size': 11.5 }, sb);
+      [-0.06, -0.04, -0.02, 0.00, 0.02, 0.04].forEach(v => txt(v.toFixed(2), { x: x0 - 8, y: sy2(v) + 4, 'text-anchor': 'end', 'font-size': 11.5 }, sb));
+      txt('Iteration', { x: x0 + w / 2, y: 356, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600 }, sb);
+      txt('Maximum Re(λ) (rad/s)', { x: 18, y: y0 + h / 2, transform: `rotate(-90 18 ${y0 + h / 2})`, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600 }, sb);
+    }
+
+    // --- FIG. 8 & FIG. 9 (Slide 10) ---
+    function diffColor(pct) {
+      if (pct < -20) return '#1E3A8A';
+      if (pct < -10) return '#2563EB';
+      if (pct < 0) return '#60A5FA';
+      if (pct < 12) return '#F59E0B';
+      if (pct < 24) return '#EA580C';
+      if (pct < 38) return '#DC2626';
+      if (pct < 50) return '#991B1B';
+      return '#450A0A';
+    }
+    function drawTaperedBand(svg, x0, y0, len, hRoot, hTip, rows, cols, valFn, colFn) {
+      const cw = len / cols;
+      for (let c = 0; c < cols; c++) {
+        const t0 = c / cols, t1 = (c + 1) / cols;
+        const h0 = hRoot + t0 * (hTip - hRoot), h1 = hRoot + t1 * (hTip - hRoot);
+        for (let r = 0; r < rows; r++) {
+          const rf0 = r / rows, rf1 = (r + 1) / rows;
+          const xL = x0 + c * cw, xR = x0 + (c + 1) * cw;
+          const pts = `${xL},${y0 + rf0 * h0} ${xR},${y0 + rf0 * h1} ${xR},${y0 + rf1 * h1} ${xL},${y0 + rf1 * h0}`;
+          el('polygon', { points: pts, fill: colFn(valFn(r, c)), stroke: '#FFFFFF', 'stroke-width': 0.25 }, svg);
+        }
+      }
+    }
+    function buildFig8And9() {
+      const s8 = document.getElementById('svgFig8');
+      const topDiff = [
+        [-8,-8,10,-22,-22,-4,10,12,10,-6,-6,12,10,-6,-6,-6],
+        [28,28,42,35,54,54,10,-22,-6,10,32,16,10,-20,-6,-6]
+      ];
+      const botDiff = [
+        [-18,-18,-22,-22,-22,-6,12,10,-20,-20,-20,10,-6,-6,-6,-6],
+        [25,25,35,28,28,10,-8,-8,14,34,26,22,-6,-6,-6,-6]
+      ];
+      const sp1 = [-8,10,12,14,14,14,14,14,12,20,22,30,22,28,18,28];
+      const sp2 = [12,12,10,12,12,18,16,22,22,22,22,26,20,22,14,12];
+      drawTaperedBand(s8, 22, 18, 446, 44, 24, 2, 16, (r, c) => topDiff[r][c], diffColor);
+      txt('Top skin', { x: 245, y: 78, 'text-anchor': 'middle', 'font-size': 12 }, s8);
+      drawTaperedBand(s8, 22, 96, 446, 44, 24, 2, 16, (r, c) => botDiff[r][c], diffColor);
+      txt('Bottom skin', { x: 245, y: 156, 'text-anchor': 'middle', 'font-size': 12 }, s8);
+      drawTaperedBand(s8, 22, 178, 446, 16, 7, 1, 16, (r, c) => sp1[c], diffColor);
+      drawTaperedBand(s8, 22, 214, 446, 16, 7, 1, 16, (r, c) => sp2[c], diffColor);
+      txt('Spars', { x: 245, y: 248, 'text-anchor': 'middle', 'font-size': 12 }, s8);
+      const cols8 = ['#1E3A8A','#2563EB','#60A5FA','#F59E0B','#EA580C','#DC2626','#991B1B','#450A0A'];
+      txt('Diff (%)', { x: 86, y: 326, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600 }, s8);
+      cols8.forEach((col, i) => el('rect', { x: 96 + i * 45, y: 308, width: 45, height: 22, fill: col, stroke: '#0F172A', 'stroke-width': 0.5 }, s8));
+      [-30,-20,-10,0,10,20,30,40,50,60].forEach((v, i) => txt(String(v), { x: 96 + i * 40, y: 348, 'text-anchor': 'middle', 'font-size': 10.5 }, s8));
+
+      const s9 = document.getElementById('svgFig9');
+      function drawPolar(cx, cy, rx, ry, mode, angleDeg, col) {
+        let pts = '';
+        const a0 = (angleDeg * Math.PI) / 180;
+        for (let i = 0; i <= 32; i++) {
+          const th = (i / 32) * Math.PI * 2;
+          let r = 1;
+          if (mode === 'peanut') r = 0.42 + 0.58 * Math.pow(Math.cos(th), 2);
+          else if (mode === 'x') r = 0.45 + 0.55 * Math.pow(Math.sin(2 * th), 2);
+          else r = 0.72 + 0.28 * Math.pow(Math.sin(th), 2);
+          const x = r * rx * Math.cos(th), y = r * ry * Math.sin(th);
+          const xr = cx + x * Math.cos(a0) - y * Math.sin(a0);
+          const yr = cy + x * Math.sin(a0) + y * Math.cos(a0);
+          pts += `${xr.toFixed(1)},${yr.toFixed(1)} `;
+        }
+        el('polygon', { points: pts, fill: 'none', stroke: col, 'stroke-width': 1.1 }, s9);
+      }
+      const drawPanel9 = (ox, isBend, title) => {
+        el('polygon', { points: `${ox},22 ${ox+312},34 ${ox+312},58 ${ox},70`, fill: '#FEF3C7', 'fill-opacity': 0.6 }, s9);
+        el('polygon', { points: `${ox},22 ${ox+312},34 ${ox+312},46 ${ox},46`, fill: '#64748B', 'fill-opacity': 0.35 }, s9);
+        txt('Top skin', { x: ox + 40, y: 88, 'font-size': 11.5 }, s9);
+
+        el('polygon', { points: `${ox},112 ${ox+312},124 ${ox+312},148 ${ox},160`, fill: '#FEF3C7', 'fill-opacity': 0.6 }, s9);
+        el('polygon', { points: `${ox},112 ${ox+312},124 ${ox+312},136 ${ox},136`, fill: '#64748B', 'fill-opacity': 0.35 }, s9);
+        txt('Bottom skin', { x: ox + 40, y: 178, 'font-size': 11.5 }, s9);
+
+        el('rect', { x: ox, y: 214, width: 312, height: 9, fill: '#D6D3D1' }, s9);
+        el('rect', { x: ox, y: 266, width: 312, height: 9, fill: '#D6D3D1' }, s9);
+        txt('Spars', { x: ox + 40, y: 302, 'font-size': 11.5 }, s9);
+        txt(title, { x: ox + 156, y: 338, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700 }, s9);
+
+        for (let i = 0; i < 12; i++) {
+          const cx = ox + 14 + i * 25.8;
+          const mTop = isBend ? (i > 9 ? 'oval' : 'x') : (i < 4 ? 'peanut' : (i > 9 ? 'oval' : 'x'));
+          const ang1 = isBend ? (i < 3 ? 10 : 0) : (i < 4 ? 0 : 18);
+          const ang2 = isBend ? (i < 3 ? -8 : 8) : (i < 4 ? 8 : -10);
+          drawPolar(cx, 36 + i * 0.4, 10.5, 8.5, mTop, ang1, '#2B6CB0');
+          drawPolar(cx, 36 + i * 0.4, 10.5, 8.5, mTop, ang2, '#B42318');
+          drawPolar(cx, 56 - i * 0.3, 10.5, 8.5, mTop, ang1 + 5, '#2B6CB0');
+          drawPolar(cx, 56 - i * 0.3, 10.5, 8.5, mTop, ang2 - 5, '#B42318');
+          drawPolar(cx, 126 + i * 0.4, 10.5, 8.5, mTop, ang1, '#2B6CB0');
+          drawPolar(cx, 126 + i * 0.4, 10.5, 8.5, mTop, ang2, '#B42318');
+          drawPolar(cx, 146 - i * 0.3, 10.5, 8.5, mTop, ang1 - 6, '#2B6CB0');
+          drawPolar(cx, 146 - i * 0.3, 10.5, 8.5, mTop, ang2 + 6, '#B42318');
+          const mSp = isBend ? (i > 9 ? 'oval' : 'x') : (i < 7 ? 'peanut' : 'oval');
+          drawPolar(cx, 218, 10.5, 8.5, mSp, 0, '#2B6CB0');
+          drawPolar(cx, 218, 10.5, 8.5, mSp, 10, '#B42318');
+          drawPolar(cx, 270, 10.5, 8.5, mSp, 0, '#2B6CB0');
+          drawPolar(cx, 270, 10.5, 8.5, mSp, -10, '#B42318');
+        }
+      };
+      drawPanel9(16, false, '(a) Membrane stiffness');
+      drawPanel9(352, true, '(b) Bending stiffness');
+      txt('Blue: Case 1    |    Red: Case 2', { x: 340, y: 368, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 700, fill: '#1B365D' }, s9);
+    }
+
+    // --- FIG. 10(a) & 10(b) Stacked (Slide 12) ---
+    function buildFig10() {
+      const xs = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90];
+      function drawPlot10(svgId, yMax, yTicks, xLabel, series, lgPos) {
+        const s = document.getElementById(svgId);
+        const x0 = 56, y0 = 12, w = 444, h = 164;
+        const sx = v => x0 + (v / 90) * w, sy = v => y0 + ((yMax - v) / yMax) * h;
+        xs.slice(1, -1).forEach(v => el('line', { x1: sx(v), y1: y0, x2: sx(v), y2: y0 + h, stroke: '#E2E8F0' }, s));
+        yTicks.slice(1, -1).forEach(v => el('line', { x1: x0, y1: sy(v), x2: x0 + w, y2: sy(v), stroke: v === 1.0 ? '#166534' : '#E2E8F0', 'stroke-dasharray': v === 1.0 ? '5,3' : '' }, s));
+        el('rect', { x: x0, y: y0, width: w, height: h, fill: 'none', stroke: '#0F172A', 'stroke-width': 1.2 }, s);
+
+        series.forEach(sr => {
+          const pts = sr.data.map((y, i) => `${sx(xs[i]).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
+          el('polyline', { points: pts, fill: 'none', stroke: sr.col, 'stroke-width': sr.w || 1.5, 'stroke-dasharray': sr.dash || '' }, s);
+          sr.data.forEach((y, i) => {
+            const cx = sx(xs[i]), cy = sy(y);
+            if (sr.mk === 'c') el('circle', { cx, cy, r: 2.8, fill: sr.col }, s);
+            else if (sr.mk === 's') el('rect', { x: cx - 2.6, y: cy - 2.6, width: 5.2, height: 5.2, fill: sr.col }, s);
+            else if (sr.mk === 't') el('polygon', { points: `${cx},${cy - 3.6} ${cx - 3.2},${cy + 2.8} ${cx + 3.2},${cy + 2.8}`, fill: sr.col }, s);
+            else if (sr.mk === 'd') el('polygon', { points: `${cx},${cy - 3.6} ${cx + 3.2},${cy} ${cx},${cy + 3.6} ${cx - 3.2},${cy}`, fill: sr.col }, s);
+          });
+        });
+
+        el('rect', { x: lgPos.x, y: lgPos.y, width: 150, height: 52, fill: '#FFFFFF', stroke: '#64748B', 'stroke-width': 0.8 }, s);
+        series.forEach((sr, idx) => {
+          const col = idx % 2, row = Math.floor(idx / 2);
+          const lx = lgPos.x + 7 + col * 73, ly = lgPos.y + 13 + row * 14;
+          el('line', { x1: lx, y1: ly, x2: lx + 18, y2: ly, stroke: sr.col, 'stroke-width': 1.5, 'stroke-dasharray': sr.dash || '' }, s);
+          txt(sr.lbl, { x: lx + 23, y: ly + 3.5, 'font-size': 9.8 }, s);
+        });
+
+        xs.forEach(v => txt(String(v), { x: sx(v), y: y0 + h + 14, 'text-anchor': 'middle', 'font-size': 10 }, s));
+        yTicks.forEach(v => txt(v.toFixed(1), { x: x0 - 7, y: sy(v) + 3.5, 'text-anchor': 'end', 'font-size': 10 }, s));
+        txt(xLabel, { x: x0 + w / 2, y: 214, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600 }, s);
+        txt('Safety factor s', { x: 16, y: y0 + h / 2, transform: `rotate(-90 16 ${y0 + h / 2})`, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600 }, s);
+      }
+
+      drawPlot10('svgFig10a', 1.6, [0, 0.4, 0.8, 1.0, 1.2, 1.6], 'Uncoupled frequency increase (%)', [
+        { lbl: 'P1', col: '#166534', mk: 'c', data: [0.17,0.17,0.17,0.17,0.17,0.19,0.19,0.19,0.19,0.19] },
+        { lbl: 'P2', col: '#0F172A', mk: 'c', dash: '6,3', data: [0.17,0.15,0.14,0.14,0.15,0.88,0.91,1.09,1.09,1.09] },
+        { lbl: 'P3', col: '#0F172A', mk: 't', dash: '2,2', data: [0.17,0.17,0.17,0.17,0.17,0.33,0.14,0.14,0.14,0.14] },
+        { lbl: 'P4', col: '#0F172A', mk: 's', data: [0.17,0.17,0.17,0.17,0.17,0.17,0.17,0.17,0.17,0.17] },
+        { lbl: 'P5', col: '#2B6CB0', mk: 'd', data: [0.17,0.17,0.17,0.17,0.17,0.17,0.17,0.17,0.17,0.17] },
+        { lbl: 'P1-5', col: '#B42318', mk: 't', w: 2, data: [0.17,0.14,0.13,0.15,1.39,1.25,1.19,1.17,1.15,1.15] }
+      ], { x: 64, y: 18 });
+
+      drawPlot10('svgFig10b', 1.2, [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2], 'Uncoupled frequency decrease (%)', [
+        { lbl: 'P1', col: '#166534', mk: 'c', data: [1.08,1.00,0.97,0.97,0.97,0.71,0.49,0.97,0.23,0.13] },
+        { lbl: 'P2', col: '#0F172A', mk: 'c', dash: '6,3', data: [1.08,1.07,1.07,1.06,0.78,0.59,0.45,0.34,0.24,0.14] },
+        { lbl: 'P3', col: '#0F172A', mk: 't', dash: '2,2', data: [1.08,0.79,1.08,1.07,1.06,0.73,0.49,0.33,0.23,0.13] },
+        { lbl: 'P4', col: '#0F172A', mk: 's', data: [1.08,0.83,0.86,0.73,0.62,0.88,0.21,0.26,0.25,0.15] },
+        { lbl: 'P5', col: '#2B6CB0', mk: 'd', data: [1.08,1.02,1.00,0.66,0.99,0.83,0.55,0.33,0.23,0.13] },
+        { lbl: 'P1-5', col: '#B42318', mk: 't', w: 2, data: [1.08,0.91,0.72,0.67,0.57,0.51,0.42,0.32,0.22,0.12] }
+      ], { x: 64, y: 118 });
+    }
+
+    // --- FIG. 11(a) & 11(b) Stacked 3D Mode Shapes (Slide 12) ---
+    function buildFig11() {
+      function draw3D(svgId, isWhirl, heading, modeLbl) {
+        const s = document.getElementById(svgId);
+        const proj = (x, y, z) => [
+          76 + y * 24 + (x + 4) * 14,
+          178 + y * 1.6 - (x + 4) * 7.2 - (z + 0.6) * 155
+        ];
+
+        const gridCol = '#E2E8F0';
+        for (let y = 0; y <= 14; y += 2) {
+          const p1 = proj(-4, y, -0.6), p2 = proj(2, y, -0.6), p3 = proj(2, y, 0.2);
+          el('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: gridCol }, s);
+          el('line', { x1: p2[0], y1: p2[1], x2: p3[0], y2: p3[1], stroke: gridCol }, s);
+        }
+        [-0.6, -0.2, 0.2].forEach(z => {
+          const p1 = proj(-4, 0, z), p2 = proj(2, 0, z), p3 = proj(2, 14, z);
+          el('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], stroke: gridCol }, s);
+          el('line', { x1: p2[0], y1: p2[1], x2: p3[0], y2: p3[1], stroke: gridCol }, s);
+          txt(String(z), { x: p1[0] - 8, y: p1[1] + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#334155' }, s);
+        });
+        const o = proj(-4, 0, -0.6), ay = proj(-4, 14, -0.6), ax = proj(2, 14, -0.6), az = proj(-4, 0, 0.2);
+        el('line', { x1: o[0], y1: o[1], x2: ay[0], y2: ay[1], stroke: '#0F172A', 'stroke-width': 1.1 }, s);
+        el('line', { x1: ay[0], y1: ay[1], x2: ax[0], y2: ax[1], stroke: '#0F172A', 'stroke-width': 1.1 }, s);
+        el('line', { x1: o[0], y1: o[1], x2: az[0], y2: az[1], stroke: '#0F172A', 'stroke-width': 1.1 }, s);
+        txt('y (m)', { x: 230, y: 215, 'font-size': 11, 'font-weight': 600 }, s);
+        txt('x (m)', { x: 472, y: 196, 'font-size': 11, 'font-weight': 600 }, s);
+        txt('z (m)', { x: 22, y: 118, transform: 'rotate(-90 22 118)', 'font-size': 11, 'font-weight': 600 }, s);
+
+        const uPts = [proj(-0.8,0,0), proj(-0.4,12.3,0), proj(1.0,12.3,0), proj(1.8,0,0)];
+        el('polygon', { points: uPts.map(p => p.join(',')).join(' '), fill: '#CBD5E1', 'fill-opacity': 0.55 }, s);
+        const ub0 = proj(0,0,0), ub1 = proj(0,12.3,0);
+        el('line', { x1: ub0[0], y1: ub0[1], x2: ub1[0], y2: ub1[1], stroke: '#0F172A', 'stroke-width': 1.4 }, s);
+
+        const dz = y => -0.45 * Math.pow(y / 12.3, 1.75);
+        let topEdge = [], botEdge = [], beamPts = [];
+        for (let i = 0; i <= 14; i++) {
+          const y = (i / 14) * 12.3;
+          const z = dz(y);
+          topEdge.push(proj(-0.8 + (i/14)*0.4, y, z));
+          botEdge.unshift(proj(1.8 - (i/14)*0.8, y, z));
+          beamPts.push(proj(0, y, z));
+        }
+        el('polygon', { points: topEdge.concat(botEdge).map(p => p.join(',')).join(' '), fill: '#38BDF8', 'fill-opacity': 0.45 }, s);
+        el('polyline', { points: beamPts.map(p => p.join(',')).join(' '), fill: 'none', stroke: '#2B6CB0', 'stroke-width': 1.6 }, s);
+
+        const yProps = [3.6, 6.2, 8.2, 10.2, 12.1];
+        yProps.forEach((yp, idx) => {
+          const len = idx === 0 ? 2.4 : 1.4;
+          const zp = dz(yp);
+          const u1 = proj(0, yp, 0), u2 = proj(-len, yp, 0);
+          el('line', { x1: u1[0], y1: u1[1], x2: u2[0], y2: u2[1], stroke: '#0F172A', 'stroke-width': 1 }, s);
+          const b1 = proj(0, yp, zp), b2 = proj(-len, yp, zp - (idx === 0 ? 0.08 : 0.04));
+          el('line', { x1: b1[0], y1: b1[1], x2: b2[0], y2: b2[1], stroke: '#2B6CB0', 'stroke-width': 1.3 }, s);
+          el('ellipse', { cx: b2[0], cy: b2[1], rx: 2.8, ry: idx === 0 ? 11 : 7, fill: 'none', stroke: '#2B6CB0', 'stroke-width': 1.1 }, s);
+          const r2 = (isWhirl && idx === 0) ? proj(-len - 0.15, yp, zp + 0.18) : proj(-len, yp, zp - (idx === 0 ? 0.085 : 0.045));
+          el('line', { x1: b1[0], y1: b1[1], x2: r2[0], y2: r2[1], stroke: '#B42318', 'stroke-width': (isWhirl && idx === 0) ? 2.1 : 1.2 }, s);
+          el('ellipse', { cx: r2[0], cy: r2[1], rx: 3.1, ry: idx === 0 ? 12 : 7, fill: (isWhirl && idx === 0) ? '#FEF2F2' : 'none', 'fill-opacity': 0.75, stroke: '#B42318', 'stroke-width': (isWhirl && idx === 0) ? 1.7 : 1 }, s);
+        });
+
+        txt(heading, { x: 14, y: 20, 'font-size': 12, 'font-weight': 700, fill: isWhirl ? '#B42318' : '#1B365D' }, s);
+        txt(modeLbl, { x: 260, y: 192, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 700, fill: isWhirl ? '#B42318' : '#0F172A' }, s);
+        el('rect', { x: 224, y: 8, width: 286, height: 32, fill: '#FFFFFF', stroke: '#64748B', 'stroke-width': 0.8 }, s);
+        el('line', { x1: 232, y1: 18, x2: 248, y2: 18, stroke: '#0F172A', 'stroke-width': 1.5 }, s); txt('Undeformed', { x: 253, y: 21, 'font-size': 9.8 }, s);
+        el('line', { x1: 326, y1: 18, x2: 342, y2: 18, stroke: '#B42318', 'stroke-width': 1.5 }, s); txt('Propeller deflection', { x: 347, y: 21, 'font-size': 9.8 }, s);
+        el('line', { x1: 232, y1: 32, x2: 248, y2: 32, stroke: '#2B6CB0', 'stroke-width': 1.5 }, s); txt('Deformed wing with rigid propellers', { x: 253, y: 35, 'font-size': 9.8 }, s);
+      }
+      draw3D('svgFig11a', false, '(a) f_θ = f_ψ = 5 Hz', 'Wing flutter');
+      draw3D('svgFig11b', true, '(b) f_θ = f_ψ = 1 Hz', 'Whirl flutter');
+    }
+
+    /* =========================================================================
+       5. Stage Scaling, Navigation, Dual Fullscreen Mode & 20:00 Timer
+       ========================================================================= */
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let cur = 0;
+
+    const stageViewport = document.getElementById('stageViewport');
+    const stage = document.getElementById('stage');
+    const topCounter = document.getElementById('topCounter');
+    const floatCounter = document.getElementById('floatCounter');
+    const floatTimer = document.getElementById('floatTimer');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesTitle = document.getElementById('notesTitle');
+    const notesBody = document.getElementById('notesBody');
+    const btnNotes = document.getElementById('btnNotes');
+    const ovModal = document.getElementById('ovModal');
+    const ovGrid = document.getElementById('ovGrid');
+
+    function rescale() {
+      const isFS = document.body.classList.contains('fs-mode');
+      const availW = isFS ? window.innerWidth : Math.max(320, stageViewport.clientWidth - 20);
+      const availH = isFS ? window.innerHeight : Math.max(180, stageViewport.clientHeight - 20);
+      const scale = Math.min(availW / 1280, availH / 720);
+      stage.style.transform = `scale(${scale})`;
+      if (cur === 3) {
+        resizeSimCanvases();
+        renderSimAll();
+      }
+    }
+
+    function updateSlide() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+      const label = `${cur + 1} / ${slides.length}`;
+      topCounter.textContent = label;
+      floatCounter.textContent = label;
+      notesTitle.textContent = `講者備忘 — ${label}：${slides[cur].dataset.title}`;
+      notesBody.innerHTML = `<p>${speakerNotes[cur] || ''}</p>`;
+      document.querySelectorAll('.ov-cell').forEach((c, i) => c.classList.toggle('cur', i === cur));
+
+      if (cur === 3) {
+        resizeSimCanvases();
+        renderSimAll();
+        if (sim.isPlaying) startSimLoop();
+      } else {
+        stopSimLoop();
+      }
+    }
+
+    function goToSlide(i) {
+      cur = Math.max(0, Math.min(slides.length - 1, i));
+      updateSlide();
+      toggleOverview(false);
+    }
+    function nextSlide() { if (cur < slides.length - 1) goToSlide(cur + 1); }
+    function prevSlide() { if (cur > 0) goToSlide(cur - 1); }
+
+    document.getElementById('btnPrev').addEventListener('click', prevSlide);
+    document.getElementById('btnNext').addEventListener('click', nextSlide);
+
+    function toggleNotes(force) {
+      const open = typeof force === 'boolean' ? force : !notesPanel.classList.contains('open');
+      notesPanel.classList.toggle('open', open);
+      btnNotes.classList.toggle('active', open);
+    }
+    btnNotes.addEventListener('click', () => toggleNotes());
+
+    function buildOverview() {
+      ovGrid.innerHTML = '';
+      slides.forEach((s, i) => {
+        const d = document.createElement('div');
+        d.className = 'ov-cell' + (i === cur ? ' cur' : '');
+        d.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px;"><strong style="color:var(--navy);">${String(i+1).padStart(2,'0')}</strong><span>${s.dataset.time}</span></div><div style="font-size:12px;font-weight:600;color:var(--ink);line-height:1.32;">${s.dataset.title}</div>`;
+        d.addEventListener('click', () => goToSlide(i));
+        ovGrid.appendChild(d);
+      });
+    }
+    function toggleOverview(force) {
+      const open = typeof force === 'boolean' ? force : !ovModal.classList.contains('open');
+      ovModal.classList.toggle('open', open);
+    }
+    document.getElementById('btnOverview').addEventListener('click', () => toggleOverview());
+    ovModal.addEventListener('click', e => { if (e.target === ovModal) toggleOverview(false); });
+
+    // Dual-Mode Fullscreen
+    function isNativeFS() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+    }
+    function enterFullscreenMode() {
+      document.body.classList.add('fs-mode');
+      rescale();
+      const root = document.documentElement;
+      const req = root.requestFullscreen || root.webkitRequestFullscreen || root.msRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(root);
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
+      }
+    }
+    function exitFullscreenMode() {
+      document.body.classList.remove('fs-mode', 'show-float');
+      if (isNativeFS()) {
+        const ex = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+        if (ex) {
+          try {
+            const p = ex.call(document);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (e) {}
+        }
+      }
+      rescale();
+    }
+    function toggleFullscreenMode() {
+      if (document.body.classList.contains('fs-mode') || isNativeFS()) exitFullscreenMode();
+      else enterFullscreenMode();
+    }
+    document.getElementById('btnFS').addEventListener('click', toggleFullscreenMode);
+    ['fullscreenchange', 'webkitfullscreenchange', 'msfullscreenchange'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        if (!isNativeFS() && document.body.classList.contains('fs-mode')) {
+          document.body.classList.remove('fs-mode', 'show-float');
+        }
+        rescale();
+      });
+    });
+
+    let floatHideTimer = null;
+    document.addEventListener('mousemove', e => {
+      if (!document.body.classList.contains('fs-mode')) return;
+      if (window.innerHeight - e.clientY <= 80) {
+        document.body.classList.add('show-float');
+        clearTimeout(floatHideTimer);
+      } else {
+        clearTimeout(floatHideTimer);
+        floatHideTimer = setTimeout(() => document.body.classList.remove('show-float'), 1600);
+      }
+    });
+
+    // 20:00 Countdown Timer (Crimson warning when < 3:00)
+    let rem = 1200, tId = null;
+    const timerVal = document.getElementById('timerVal');
+    const timerBox = document.getElementById('timerBox');
+    const btnTimerToggle = document.getElementById('btnTimerToggle');
+    function renderTimer() {
+      const str = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+      timerVal.textContent = str;
+      floatTimer.textContent = str;
+      const warn = rem < 180;
+      timerBox.classList.toggle('warn', warn);
+      floatTimer.classList.toggle('warn', warn);
+    }
+    btnTimerToggle.addEventListener('click', () => {
+      if (tId) { clearInterval(tId); tId = null; btnTimerToggle.textContent = '開始'; }
+      else {
+        btnTimerToggle.textContent = '暫停';
+        tId = setInterval(() => {
+          if (rem > 0) { rem--; renderTimer(); }
+          else { clearInterval(tId); tId = null; btnTimerToggle.textContent = '開始'; }
+        }, 1000);
+      }
+    });
+    document.getElementById('btnTimerReset').addEventListener('click', () => {
+      clearInterval(tId); tId = null; btnTimerToggle.textContent = '開始'; rem = 1200; renderTimer();
+    });
+
+    // Keyboard Navigation
+    document.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { e.preventDefault(); goToSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); goToSlide(slides.length - 1); }
+      else if (e.key === 'n' || e.key === 'N') toggleNotes();
+      else if (e.key === 'g' || e.key === 'G') toggleOverview();
+      else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreenMode(); }
+      else if (e.key === 'Escape') {
+        if (ovModal.classList.contains('open')) toggleOverview(false);
+        else if (notesPanel.classList.contains('open')) toggleNotes(false);
+        else if (document.body.classList.contains('fs-mode') || isNativeFS()) exitFullscreenMode();
+      }
+    });
+
+    window.addEventListener('resize', rescale);
+    document.addEventListener('DOMContentLoaded', () => {
+      initWhirlSimulator();
+      buildFig2();
+      buildFig4();
+      buildFig6();
+      buildFig8And9();
+      buildFig10();
+      buildFig11();
+      buildOverview();
+      updateSlide();
+      renderTimer();
+      rescale();
+    });
+  </script>
+</body>
+</html>
